@@ -2,11 +2,13 @@
 
 Keep this list ordered by concrete user value. Recheck current code and existing issues before starting a task; entries are not a daily activity quota.
 
-## Next: readable duplicate-key diagnostics
+## Pending
 
-Verified with input `{"line\nbreak":1,"line\nbreak":2}`: the duplicate key is decoded before being inserted directly into the diagnostic, so its newline splits the error across lines. Quoting and escaping the key would make unusual keys unambiguous in terminals and logs. This is a diagnostic readability task; it does not change duplicate-key detection.
+No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
-Acceptance criteria: keep exit code 1 and no stdout; render keys unambiguously on one diagnostic line using escaped control characters; cover newline, tab, quote, backslash and non-ASCII keys under restricted stderr encodings; preserve the original decoded key for duplicate comparison and test both formatting/check modes. Check existing issues before implementation.
+## Delivered: readable duplicate-key diagnostics
+
+[#17](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/17): duplicate-key diagnostics quote and ASCII-escape the key on one line. Detection still compares the original decoded keys, with unchanged error exits and no stdout. Regression coverage includes controls, quoting/backslashes, Unicode/emoji, restricted stderr encodings and file/stdin/check-mode parity.
 
 ## Delivered: opt-in ASCII JSON output
 
