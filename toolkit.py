@@ -15,7 +15,7 @@ def reject_duplicate_keys(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("Duplicate JSON key: " + key)
+            raise ValueError("Duplicate JSON key: " + json.dumps(key, ensure_ascii=True))
         result[key] = value
     return result
 
