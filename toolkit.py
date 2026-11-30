@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -20,10 +21,23 @@ def reject_duplicate_keys(pairs):
     return result
 
 
+def parse_finite_float(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("JSON number exceeds the supported float range")
+    return value
+
+
+def parse_json(text):
+    """Parse strict JSON without allocating a formatted output document."""
+    return json.loads(text, parse_constant=reject_constant,
+                      parse_float=parse_finite_float,
+                      object_pairs_hook=reject_duplicate_keys)
+
+
 def format_json(text, sort_keys=False, *, ensure_ascii=False):
     """Validate strict JSON and return its formatted representation."""
-    value = json.loads(text, parse_constant=reject_constant,
-                       object_pairs_hook=reject_duplicate_keys)
+    value = parse_json(text)
     return json.dumps(value, ensure_ascii=ensure_ascii, indent=2,
                       sort_keys=sort_keys, allow_nan=False) + "\n"
 
@@ -81,9 +95,11 @@ def main(argv=None):
         if args.command == "json":
             text = (read_json_stdin() if args.file == "-"
                     else Path(args.file).read_text(encoding="utf-8-sig"))
-            output = format_json(text, sort_keys=args.sort_keys,
-                                 ensure_ascii=args.ascii_output)
-            if not args.check:
+            if args.check:
+                parse_json(text)
+            else:
+                output = format_json(text, sort_keys=args.sort_keys,
+                                     ensure_ascii=args.ascii_output)
                 sys.stdout.write(output)
         else:
             if args.file == "-":
