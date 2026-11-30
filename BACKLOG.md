@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: validation without discarded output
+
+[#19](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/19): `json --check` uses shared strict parsing without allocating an indented output document. Float-overflow rejection now happens during parsing; existing validation, silent exits and file/stdin behavior remain covered. This reduces avoidable serialization work while retaining full-input/full-object memory use.
+
 ## Delivered: readable duplicate-key diagnostics
 
 [#17](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/17): duplicate-key diagnostics quote and ASCII-escape the key on one line. Detection still compares the original decoded keys, with unchanged error exits and no stdout. Regression coverage includes controls, quoting/backslashes, Unicode/emoji, restricted stderr encodings and file/stdin/check-mode parity.

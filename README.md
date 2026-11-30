@@ -62,7 +62,9 @@ python toolkit.py json - --check
 
 Valid input exits with `0` and writes nothing to stdout or stderr. Invalid JSON, invalid UTF-8 and unreadable files keep exit code `1` with an error on stderr and no stdout. The input is never modified. File/stdin BOM handling and all strict validation rules above also apply in check mode, including rejection of duplicate keys, non-standard constants and float overflow. Unicode validation works even when stdout cannot encode the input text because nothing is written to it.
 
-`--sort-keys` may be combined with `--check`, but produces no output. Check mode still parses and formats the document internally using the existing validation path; it is not a streaming or constant-memory JSON validator.
+`--sort-keys` and `--ascii` may be combined with `--check`, but have no output effect. Check mode parses and validates the document without sorting or building a formatted output string. Both check and formatting modes reject float overflow during parsing, including nested numeric values. Python callers can use `parse_json(text)` to obtain the validated Python value without formatting.
+
+Check mode still reads the complete input and builds its parsed object in memory; it is not a streaming or constant-memory JSON validator. Memory/time savings from avoiding serialization depend on document shape, size and Python version. Normal formatting retains its existing two-space indentation, key ordering and Unicode/ASCII behavior.
 
 ### Calculate a checksum
 
@@ -118,6 +120,8 @@ Checksum stream tests also cover empty and arbitrary binary stdin, file/pipe par
 JSON escaping tests cover ASCII-only stdout, Unicode keys/values and emoji round trips, file/stdin BOM parity, sorting, unchanged Unicode defaults, check-mode silence and strict error handling.
 
 Duplicate-key diagnostic tests cover control characters, quotes/backslashes, Unicode/emoji, restricted stderr encodings, file/stdin parity and unchanged decoded-key comparison.
+
+Validation-only tests cover finite float boundaries, signed zero/underflow semantics, overflow in scalars and nested values, strict format/check parity, silent BOM/Unicode/file/stdin checks and avoiding discarded formatting work.
 
 ## Continuous integration
 
