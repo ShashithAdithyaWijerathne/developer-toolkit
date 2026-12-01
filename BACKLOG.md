@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: buffered output failure handling
+
+[#21](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/21): JSON/checksum commands flush output inside error handling and return `1` for delayed destination failures. Standalone exit cleanup avoids a second failed shutdown flush; embedded callers keep ownership of stdout, and check mode does not touch it. Includes simulated failures, real closed pipes and an optional `/dev/full` regression.
+
 ## Delivered: validation without discarded output
 
 [#19](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/19): `json --check` uses shared strict parsing without allocating an indented output document. Float-overflow rejection now happens during parsing; existing validation, silent exits and file/stdin behavior remain covered. This reduces avoidable serialization work while retaining full-input/full-object memory use.
