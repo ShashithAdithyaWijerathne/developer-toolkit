@@ -105,6 +105,10 @@ The file-or-dash argument remains required. Use `./-` to hash a file literally n
 - `1`: a checksum mismatch, invalid input or a file/read/write error handled by the utility.
 - `2`: invalid command-line arguments.
 
+JSON formatting and checksum output are flushed before success is returned. A write/flush failure, such as a closed pipe or full destination, reports an error on stderr and exits with `1`. Some output may already have reached the destination when it fails; a failed operation does not guarantee an empty or complete output file.
+
+The standalone command closes stdout while exiting after an operation failure to avoid retrying a failed buffer during interpreter shutdown. Python callers of `main` retain ownership of their streams: output is flushed, but streams are not closed. Silent `json --check` neither writes nor flushes stdout.
+
 ## Tests
 
 Run from the repository root:
@@ -122,6 +126,8 @@ JSON escaping tests cover ASCII-only stdout, Unicode keys/values and emoji round
 Duplicate-key diagnostic tests cover control characters, quotes/backslashes, Unicode/emoji, restricted stderr encodings, file/stdin parity and unchanged decoded-key comparison.
 
 Validation-only tests cover finite float boundaries, signed zero/underflow semantics, overflow in scalars and nested values, strict format/check parity, silent BOM/Unicode/file/stdin checks and avoiding discarded formatting work.
+
+Output-lifecycle tests cover delayed flush failures, real closed pipes, caller-owned streams and untouched stdout in check mode. A full-device regression runs where `/dev/full` is available and is skipped elsewhere.
 
 ## Continuous integration
 

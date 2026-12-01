@@ -101,6 +101,7 @@ def main(argv=None):
                 output = format_json(text, sort_keys=args.sort_keys,
                                      ensure_ascii=args.ascii_output)
                 sys.stdout.write(output)
+                sys.stdout.flush()
         else:
             if args.file == "-":
                 source = getattr(sys.stdin, "buffer", None)
@@ -113,6 +114,7 @@ def main(argv=None):
                 raise ValueError("SHA-256 mismatch: expected " + args.expect
                                  + ", got " + digest)
             print(digest)
+            sys.stdout.flush()
     except (OSError, UnicodeError, ValueError, RecursionError) as error:
         print("error: " + str(error), file=sys.stderr)
         return 1
@@ -120,4 +122,12 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    exit_code = main()
+    if exit_code == 1:
+        # Only the standalone process owns stdout. Avoid a second failed flush
+        # at interpreter shutdown after the operation has already reported it.
+        try:
+            sys.stdout.close()
+        except (OSError, UnicodeError):
+            pass
+    raise SystemExit(exit_code)
