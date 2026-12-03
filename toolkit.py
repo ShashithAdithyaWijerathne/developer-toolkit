@@ -35,10 +35,11 @@ def parse_json(text):
                       object_pairs_hook=reject_duplicate_keys)
 
 
-def format_json(text, sort_keys=False, *, ensure_ascii=False):
+def format_json(text, sort_keys=False, *, ensure_ascii=False, compact=False):
     """Validate strict JSON and return its formatted representation."""
     value = parse_json(text)
-    return json.dumps(value, ensure_ascii=ensure_ascii, indent=2,
+    return json.dumps(value, ensure_ascii=ensure_ascii, indent=None if compact else 2,
+                      separators=(",", ":") if compact else None,
                       sort_keys=sort_keys, allow_nan=False) + "\n"
 
 
@@ -81,6 +82,8 @@ def main(argv=None):
     json_command.add_argument("file", nargs="?", default="-",
                               help="UTF-8 JSON file, or - for stdin")
     json_command.add_argument("--sort-keys", action="store_true")
+    json_command.add_argument("--compact", action="store_true",
+                              help="Omit indentation and spaces between JSON tokens")
     json_command.add_argument("--ascii", dest="ascii_output", action="store_true",
                               help="Escape non-ASCII characters in JSON output")
     json_command.add_argument("--check", action="store_true",
@@ -99,7 +102,7 @@ def main(argv=None):
                 parse_json(text)
             else:
                 output = format_json(text, sort_keys=args.sort_keys,
-                                     ensure_ascii=args.ascii_output)
+                                     ensure_ascii=args.ascii_output, compact=args.compact)
                 sys.stdout.write(output)
                 sys.stdout.flush()
         else:

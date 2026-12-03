@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: compact JSON payloads
+
+[#23](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/23): opt-in `json --compact` and `format_json(..., compact=True)` remove structural whitespace while preserving string content, strict validation, sorting/ASCII options and a final newline. Includes file/stdin/BOM parity, silent check mode and output-failure coverage. This remains full-document formatting, not canonical JSON for signing.
+
 ## Delivered: buffered output failure handling
 
 [#21](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/21): JSON/checksum commands flush output inside error handling and return `1` for delayed destination failures. Standalone exit cleanup avoids a second failed shutdown flush; embedded callers keep ownership of stdout, and check mode does not touch it. Includes simulated failures, real closed pipes and an optional `/dev/full` regression.
