@@ -38,6 +38,21 @@ JSON files are decoded as UTF-8, with an optional byte-order mark. Byte input fr
 
 Duplicate-key errors quote the offending decoded key as an ASCII-escaped JSON string. For example, a key containing a newline is shown as `"line\nbreak"` on one diagnostic line rather than embedding the newline in stderr. Quotes, backslashes, control characters and non-ASCII characters are escaped for unambiguous display. This diagnostic representation applies in formatting and check modes, independently of `--ascii`; duplicate comparison still uses the original decoded keys.
 
+### Produce compact JSON
+
+Use `--compact` to prepare a smaller payload or fixture without indentation or spaces between JSON tokens:
+
+```sh
+python toolkit.py json payload.json --compact > compact.json
+python toolkit.py json - --compact --ascii --sort-keys
+```
+
+For example, `{ "items": [1, true], "message": "a b" }` becomes `{"items":[1,true],"message":"a b"}` followed by a newline. Spaces inside strings and decoded JSON values are preserved; output still uses Python's standard number handling. Default formatting remains two-space indented. Source files are never modified; redirect to a different filename.
+
+Compact mode supports file/stdin input, the optional UTF-8 BOM, `--ascii` and `--sort-keys`, with the same strict validation and error exits. With `--check`, it has no output effect: validation remains silent without serialization. Python callers can use `format_json(text, compact=True)`.
+
+This is not a canonical JSON format for signatures, even with sorted keys, and does not preserve original numeric spelling or provide streaming processing. The full input, parsed object and output are held in memory during formatting.
+
 ### Produce ASCII-escaped JSON
 
 Use `--ascii` when the destination requires ASCII JSON text:
@@ -128,6 +143,8 @@ Duplicate-key diagnostic tests cover control characters, quotes/backslashes, Uni
 Validation-only tests cover finite float boundaries, signed zero/underflow semantics, overflow in scalars and nested values, strict format/check parity, silent BOM/Unicode/file/stdin checks and avoiding discarded formatting work.
 
 Output-lifecycle tests cover delayed flush failures, real closed pipes, caller-owned streams and untouched stdout in check mode. A full-device regression runs where `/dev/full` is available and is skipped elsewhere.
+
+Compact-output tests cover exact separators and final newline, preserved string content, nested values/scalars, Unicode/ASCII output, sorting, BOM/file/stdin parity, unchanged inputs, strict errors and check mode without serialization or stdout access. Output-failure tests also exercise compact mode.
 
 ## Continuous integration
 

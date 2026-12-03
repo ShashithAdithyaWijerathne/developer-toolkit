@@ -32,7 +32,7 @@ class DeferredFailure:
 
 class OutputFailureTests(unittest.TestCase):
     def test_json_flush_failure_returns_error_without_closing_caller_stream(self):
-        for options in ((), ('--ascii',)):
+        for options in ((), ('--ascii',), ('--compact',)):
             with self.subTest(options=options):
                 output, errors = DeferredFailure(), io.StringIO()
                 with patch('sys.stdin', io.StringIO('{"x":1}')):
@@ -72,7 +72,8 @@ class OutputFailureTests(unittest.TestCase):
         self.assertNotIn(b'Traceback', result.stderr)
 
     def test_real_closed_pipe_has_clean_error_exit(self):
-        for arguments, payload in ((['json'], b'{}'), (['sha256', '-'], b'abc')):
+        for arguments, payload in ((['json'], b'{}'), (['json', '--compact'], b'{}'),
+                                   (['sha256', '-'], b'abc')):
             with self.subTest(arguments=arguments):
                 read_fd, write_fd = os.pipe()
                 os.close(read_fd)
@@ -86,7 +87,8 @@ class OutputFailureTests(unittest.TestCase):
 
     @unittest.skipUnless(Path('/dev/full').exists(), '/dev/full is unavailable')
     def test_full_destination_has_clean_error_exit(self):
-        for arguments, payload in ((['json'], b'{}'), (['sha256', '-'], b'abc')):
+        for arguments, payload in ((['json'], b'{}'), (['json', '--compact'], b'{}'),
+                                   (['sha256', '-'], b'abc')):
             with self.subTest(arguments=arguments), open('/dev/full', 'wb') as destination:
                 result = subprocess.run(
                     [sys.executable, str(ROOT / 'toolkit.py'), *arguments],
