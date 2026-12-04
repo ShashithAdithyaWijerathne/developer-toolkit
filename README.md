@@ -7,6 +7,7 @@ Small, dependency-free command-line utilities for everyday development. Written 
 | Command | Purpose |
 | --- | --- |
 | `json` | Validate JSON and format it with two-space indentation |
+| `jsonl` | Validate JSON Lines logs/fixtures silently, one record at a time |
 | `sha256` | Calculate or verify SHA-256 for a file or binary stdin using bounded memory |
 
 ## Getting started
@@ -81,6 +82,22 @@ Valid input exits with `0` and writes nothing to stdout or stderr. Invalid JSON,
 
 Check mode still reads the complete input and builds its parsed object in memory; it is not a streaming or constant-memory JSON validator. Memory/time savings from avoiding serialization depend on document shape, size and Python version. Normal formatting retains its existing two-space indentation, key ordering and Unicode/ASCII behavior.
 
+### Validate JSON Lines logs and fixtures
+
+Use `jsonl` for newline-delimited JSON, where every physical line contains one complete JSON value:
+
+```sh
+python toolkit.py jsonl events.jsonl
+python toolkit.py jsonl -
+python -c "print('{}'); print('[1,true,null]')" | python toolkit.py jsonl
+```
+
+Omitting the path also reads stdin. Valid input exits `0` without stdout or stderr; the pipeline above is a runnable example. The validator stops at the first invalid record, exits `1` and reports its 1-based physical line number on stderr. It never modifies input files or closes stdin. Read errors and missing files also exit `1`. Argument errors exit `2`.
+
+Following the [JSON Lines format](https://jsonlines.org/), input must be UTF-8 **without a BOM**, each line must contain a JSON value, and blank lines are errors. Objects, arrays and scalars such as `null` are accepted. LF and CRLF are supported; the last record need not end in a newline. A final newline terminates the record, but an additional empty line is invalid. Empty input is accepted as a zero-record stream. Unlike the single-document `json` command, `jsonl` rejects a leading BOM. Existing strict rules also reject duplicate keys, non-standard constants and float overflow. Pretty-printed multi-line documents belong with `json --check` instead.
+
+The validator reads and parses one line at a time without collecting records or formatting output. Memory use depends on the largest record and its parsed object; a single very long line can still exhaust memory. Compression and JSON Lines formatting/conversion are not provided. Python callers can use `validate_json_lines(source)` with an iterable of UTF-8 byte lines or already-decoded text lines; it returns the record count without closing the source. Text callers must preserve LF record boundaries and provide correctly decoded text. Real byte stdin is decoded independently of its configured text encoding.
+
 ### Calculate a checksum
 
 ```sh
@@ -145,6 +162,8 @@ Validation-only tests cover finite float boundaries, signed zero/underflow seman
 Output-lifecycle tests cover delayed flush failures, real closed pipes, caller-owned streams and untouched stdout in check mode. A full-device regression runs where `/dev/full` is available and is skipped elsewhere.
 
 Compact-output tests cover exact separators and final newline, preserved string content, nested values/scalars, Unicode/ASCII output, sorting, BOM/file/stdin parity, unchanged inputs, strict errors and check mode without serialization or stdout access. Output-failure tests also exercise compact mode.
+
+JSON Lines tests cover file/stdin parity, Unicode under restricted stdout encoding, CRLF, optional final newline, empty streams, invalid blank/BOM/UTF-8 records, strict per-line validation and first-error line numbers. API tests check incremental iteration, early stop, stream ownership and untouched stdout; read/missing-file errors are also covered.
 
 ## Continuous integration
 
