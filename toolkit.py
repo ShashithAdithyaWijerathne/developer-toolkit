@@ -43,6 +43,20 @@ def format_json(text, sort_keys=False, *, ensure_ascii=False, compact=False):
                       sort_keys=sort_keys, allow_nan=False) + "\n"
 
 
+def validate_json_lines(source):
+    """Validate an iterable of UTF-8 byte/text lines; return its record count."""
+    count = 0
+    for count, line in enumerate(source, start=1):
+        try:
+            text = line.decode("utf-8") if isinstance(line, bytes) else line
+            if not text.strip():
+                raise ValueError("Blank lines are not valid JSON values")
+            parse_json(text)
+        except (ValueError, RecursionError) as error:
+            raise ValueError(f"JSON Lines line {count}: {error}") from error
+    return count
+
+
 def sha256_stream(source):
     """Hash a binary stream from its current position without closing it."""
     digest = hashlib.sha256()
@@ -88,6 +102,9 @@ def main(argv=None):
                               help="Escape non-ASCII characters in JSON output")
     json_command.add_argument("--check", action="store_true",
                               help="Validate JSON without writing formatted output")
+    lines_command = commands.add_parser("jsonl", help="Validate JSON Lines silently")
+    lines_command.add_argument("file", nargs="?", default="-",
+                               help="UTF-8 JSON Lines file, or - for stdin")
     hash_command = commands.add_parser("sha256", help="Calculate a file checksum")
     hash_command.add_argument("file", help="file to hash, or - for binary stdin")
     hash_command.add_argument("--expect", type=parse_sha256_digest, metavar="DIGEST",
@@ -105,6 +122,13 @@ def main(argv=None):
                                      ensure_ascii=args.ascii_output, compact=args.compact)
                 sys.stdout.write(output)
                 sys.stdout.flush()
+        elif args.command == "jsonl":
+            if args.file == "-":
+                source = getattr(sys.stdin, "buffer", sys.stdin)
+                validate_json_lines(source)
+            else:
+                with Path(args.file).open("rb") as source:
+                    validate_json_lines(source)
         else:
             if args.file == "-":
                 source = getattr(sys.stdin, "buffer", None)

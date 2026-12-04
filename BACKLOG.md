@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: incremental JSON Lines validation
+
+[#25](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/25): silent `jsonl [FILE|-]` and `validate_json_lines(source)` validate UTF-8 records one line at a time, stop at the first invalid record with a physical line number, and retain strict JSON rules. Includes file/stdin parity, encoding/line-ending boundaries, incremental iteration and stream ownership tests. Memory depends on the largest record; compression and conversion remain outside scope.
+
 ## Delivered: compact JSON payloads
 
 [#23](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/23): opt-in `json --compact` and `format_json(..., compact=True)` remove structural whitespace while preserving string content, strict validation, sorting/ASCII options and a final newline. Includes file/stdin/BOM parity, silent check mode and output-failure coverage. This remains full-document formatting, not canonical JSON for signing.
