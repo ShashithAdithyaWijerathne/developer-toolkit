@@ -1,11 +1,13 @@
 """Small, dependency-free developer utilities."""
 import argparse
+import gzip
 import hashlib
 import json
 import math
 from pathlib import Path
 import re
 import sys
+import zlib
 
 
 def reject_constant(value):
@@ -57,6 +59,15 @@ def validate_json_lines(source):
     return count
 
 
+def validate_gzip_json_lines(source):
+    """Validate gzip-compressed JSON Lines without closing the binary source."""
+    try:
+        with gzip.GzipFile(fileobj=source, mode="rb") as decoded:
+            return validate_json_lines(decoded)
+    except (EOFError, zlib.error) as error:
+        raise ValueError("Invalid gzip input: " + str(error)) from error
+
+
 def sha256_stream(source):
     """Hash a binary stream from its current position without closing it."""
     digest = hashlib.sha256()
@@ -105,6 +116,8 @@ def main(argv=None):
     lines_command = commands.add_parser("jsonl", help="Validate JSON Lines silently")
     lines_command.add_argument("file", nargs="?", default="-",
                                help="UTF-8 JSON Lines file, or - for stdin")
+    lines_command.add_argument("--gzip", action="store_true",
+                               help="Read gzip-compressed binary input")
     hash_command = commands.add_parser("sha256", help="Calculate a file checksum")
     hash_command.add_argument("file", help="file to hash, or - for binary stdin")
     hash_command.add_argument("--expect", type=parse_sha256_digest, metavar="DIGEST",
@@ -123,12 +136,17 @@ def main(argv=None):
                 sys.stdout.write(output)
                 sys.stdout.flush()
         elif args.command == "jsonl":
+            validate = validate_gzip_json_lines if args.gzip else validate_json_lines
             if args.file == "-":
-                source = getattr(sys.stdin, "buffer", sys.stdin)
-                validate_json_lines(source)
+                source = getattr(sys.stdin, "buffer", None)
+                if source is None:
+                    if args.gzip:
+                        raise ValueError("Gzip stdin requires a binary input stream")
+                    source = sys.stdin
+                validate(source)
             else:
                 with Path(args.file).open("rb") as source:
-                    validate_json_lines(source)
+                    validate(source)
         else:
             if args.file == "-":
                 source = getattr(sys.stdin, "buffer", None)
