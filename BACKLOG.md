@@ -6,9 +6,13 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: gzip JSON Lines input
+
+[#27](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/27): explicit `jsonl --gzip` and `validate_gzip_json_lines(source)` validate compressed logs incrementally without intermediate files. Retains strict decompressed-record errors, caller stream ownership and plain-mode behavior; adds corrupt/truncated-stream, member, file/stdin and binary-input tests. No fixed decompressed-size or processing-time limit is enforced.
+
 ## Delivered: incremental JSON Lines validation
 
-[#25](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/25): silent `jsonl [FILE|-]` and `validate_json_lines(source)` validate UTF-8 records one line at a time, stop at the first invalid record with a physical line number, and retain strict JSON rules. Includes file/stdin parity, encoding/line-ending boundaries, incremental iteration and stream ownership tests. Memory depends on the largest record; compression and conversion remain outside scope.
+[#25](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/25): silent `jsonl [FILE|-]` and `validate_json_lines(source)` validate UTF-8 records one line at a time, stop at the first invalid record with a physical line number, and retain strict JSON rules. Includes file/stdin parity, encoding/line-ending boundaries, incremental iteration and stream ownership tests. Memory depends on the largest record; see gzip input above. Conversion remains outside scope.
 
 ## Delivered: compact JSON payloads
 

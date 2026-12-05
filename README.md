@@ -96,7 +96,24 @@ Omitting the path also reads stdin. Valid input exits `0` without stdout or stde
 
 Following the [JSON Lines format](https://jsonlines.org/), input must be UTF-8 **without a BOM**, each line must contain a JSON value, and blank lines are errors. Objects, arrays and scalars such as `null` are accepted. LF and CRLF are supported; the last record need not end in a newline. A final newline terminates the record, but an additional empty line is invalid. Empty input is accepted as a zero-record stream. Unlike the single-document `json` command, `jsonl` rejects a leading BOM. Existing strict rules also reject duplicate keys, non-standard constants and float overflow. Pretty-printed multi-line documents belong with `json --check` instead.
 
-The validator reads and parses one line at a time without collecting records or formatting output. Memory use depends on the largest record and its parsed object; a single very long line can still exhaust memory. Compression and JSON Lines formatting/conversion are not provided. Python callers can use `validate_json_lines(source)` with an iterable of UTF-8 byte lines or already-decoded text lines; it returns the record count without closing the source. Text callers must preserve LF record boundaries and provide correctly decoded text. Real byte stdin is decoded independently of its configured text encoding.
+The validator reads and parses one line at a time without collecting records or formatting output. Memory use depends on the largest record and its parsed object; a single very long line can still exhaust memory. Gzip support is opt-in as described below; other compression formats and JSON Lines formatting/conversion are not provided. Python callers can use `validate_json_lines(source)` with an iterable of UTF-8 byte lines or already-decoded text lines; it returns the record count without closing the source. Text callers must preserve LF record boundaries and provide correctly decoded text. Real byte stdin is decoded independently of its configured text encoding.
+
+### Validate gzip-compressed JSON Lines
+
+Use `--gzip` to validate compressed logs without an intermediate decompressed file or an external decompressor:
+
+```sh
+python toolkit.py jsonl events.jsonl.gz --gzip
+python -c "import gzip,sys; sys.stdout.buffer.write(gzip.compress(b'{}\\n42\\n'))" | python toolkit.py jsonl - --gzip
+```
+
+The flag explicitly selects gzip decoding for files or binary stdin. Filename suffixes do not select a format: without `--gzip`, even a `.gz` path is treated as plain UTF-8 JSON Lines. Compressed stdin must preserve binary bytes; embedded callers with text-only stdin receive an error instead of re-encoding guessed data. Shells that transform binary pipelines can corrupt compressed input, so use a file path in those environments.
+
+Decoding is incremental and feeds the same strict per-line validator. JSON/UTF-8 errors report the decompressed line number. Invalid headers, truncated streams, DEFLATE errors and gzip checksum failures produce a handled exit `1` with stderr and no stdout. Full successful validation reads through EOF, including gzip trailers. Validation stops at the first invalid JSON record; it does not promise to check the remainder of a gzip stream after that failure. Source files are unchanged and stdin stays open.
+
+Concatenated gzip members form one decompressed log; put record separators between records even across member boundaries. Empty members and empty input are accepted as zero records, following the standard-library decoder's empty-stream behavior. `validate_gzip_json_lines(binary_source)` returns the record count and leaves the caller's source open, on success or failure.
+
+This avoids collecting the whole decompressed log, but does not impose a decompressed-byte, record-size, compression-ratio or processing-time limit. Memory still depends on the largest record. It is not an archive extraction or resource-limit enforcement tool.
 
 ### Calculate a checksum
 
@@ -164,6 +181,8 @@ Output-lifecycle tests cover delayed flush failures, real closed pipes, caller-o
 Compact-output tests cover exact separators and final newline, preserved string content, nested values/scalars, Unicode/ASCII output, sorting, BOM/file/stdin parity, unchanged inputs, strict errors and check mode without serialization or stdout access. Output-failure tests also exercise compact mode.
 
 JSON Lines tests cover file/stdin parity, Unicode under restricted stdout encoding, CRLF, optional final newline, empty streams, invalid blank/BOM/UTF-8 records, strict per-line validation and first-error line numbers. API tests check incremental iteration, early stop, stream ownership and untouched stdout; read/missing-file errors are also covered.
+
+Gzip tests cover file/binary-stdin parity, unchanged source bytes, explicit format selection, decompressed line errors, concatenated/empty members, corrupt headers/DEFLATE/checksums, truncation and trailing invalid data. API tests check bounded compressed reads and caller stream ownership, including failures; text-only stdin is rejected.
 
 ## Continuous integration
 
