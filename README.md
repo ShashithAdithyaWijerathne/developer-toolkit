@@ -96,7 +96,7 @@ Omitting the path also reads stdin. Valid input exits `0` without stdout or stde
 
 Following the [JSON Lines format](https://jsonlines.org/), input must be UTF-8 **without a BOM**, each line must contain a JSON value, and blank lines are errors. Objects, arrays and scalars such as `null` are accepted. LF and CRLF are supported; the last record need not end in a newline. A final newline terminates the record, but an additional empty line is invalid. Empty input is accepted as a zero-record stream. Unlike the single-document `json` command, `jsonl` rejects a leading BOM. Existing strict rules also reject duplicate keys, non-standard constants and float overflow. Pretty-printed multi-line documents belong with `json --check` instead.
 
-The validator reads and parses one line at a time without collecting records or formatting output. Memory use depends on the largest record and its parsed object; a single very long line can still exhaust memory. Gzip support is opt-in as described below; other compression formats and JSON Lines formatting/conversion are not provided. Python callers can use `validate_json_lines(source)` with an iterable of UTF-8 byte lines or already-decoded text lines; it returns the record count without closing the source. Text callers must preserve LF record boundaries and provide correctly decoded text. Real byte stdin is decoded independently of its configured text encoding.
+The validator reads and parses one line at a time without collecting records or formatting output. By default, memory use depends on the largest record and its parsed object; a single very long line can still exhaust memory. Use the optional line-size limit below to reject oversized lines before full decoding/parsing. Gzip support is opt-in as described below; other compression formats and JSON Lines formatting/conversion are not provided. Python callers can use `validate_json_lines(source)` with an iterable of UTF-8 byte lines or already-decoded text lines; it returns the record count without closing the source. Text callers must preserve LF record boundaries and provide correctly decoded text. Real byte stdin is decoded independently of its configured text encoding.
 
 ### Validate gzip-compressed JSON Lines
 
@@ -113,7 +113,23 @@ Decoding is incremental and feeds the same strict per-line validator. JSON/UTF-8
 
 Concatenated gzip members form one decompressed log; put record separators between records even across member boundaries. Empty members and empty input are accepted as zero records, following the standard-library decoder's empty-stream behavior. `validate_gzip_json_lines(binary_source)` returns the record count and leaves the caller's source open, on success or failure.
 
-This avoids collecting the whole decompressed log, but does not impose a decompressed-byte, record-size, compression-ratio or processing-time limit. Memory still depends on the largest record. It is not an archive extraction or resource-limit enforcement tool.
+This avoids collecting the whole decompressed log. No line-size limit applies unless requested with `--max-line-bytes`; total decompressed bytes, compression ratio and processing time are not capped. It is not an archive extraction tool or a total-resource sandbox.
+
+### Limit JSON Lines physical line size
+
+Use `--max-line-bytes N` when a script should reject oversized log records before reading and parsing an entire line:
+
+```sh
+python toolkit.py jsonl events.jsonl --max-line-bytes 1048576
+python toolkit.py jsonl events.jsonl.gz --gzip --max-line-bytes 1048576
+python -c "print('{}'); print('42')" | python toolkit.py jsonl --max-line-bytes 4
+```
+
+The limit counts UTF-8 **bytes**, including an LF or CRLF terminator if present. A final unterminated record counts only its content. Thus `{}\n` needs 3 bytes, `{}\r\n` needs 4, and a final `42` needs 2. Multibyte characters count as their encoded bytes, not as one character. For gzip, the limit applies to the decompressed physical line. The pipeline above succeeds silently.
+
+With a limit, each `readline` requests at most `N+1` bytes; an oversized prefix is rejected before decoding or parsing, with exit `1`, no stdout and its 1-based line number on stderr. Validation stops immediately, although buffered sources and gzip decoding may read ahead. Invalid limits exit `2` before input access; `N` must be a positive integer smaller than Python's platform `sys.maxsize`. Default behavior is unchanged when the flag is omitted.
+
+Python callers can pass keyword-only `max_line_bytes=N` to either `validate_json_lines` or `validate_gzip_json_lines`. Limited plain input requires a binary stream with `readline`; text-only streams and general line iterables remain supported only without a byte limit. Sources remain caller-owned. A line cap bounds the requested line buffer and rejects before constructing its full parsed object, but decoder buffers, parsed objects for accepted records and Python overhead still consume memory. It does not impose a total-memory, total-input, decompression-ratio or time limit.
 
 ### Calculate a checksum
 
@@ -183,6 +199,8 @@ Compact-output tests cover exact separators and final newline, preserved string 
 JSON Lines tests cover file/stdin parity, Unicode under restricted stdout encoding, CRLF, optional final newline, empty streams, invalid blank/BOM/UTF-8 records, strict per-line validation and first-error line numbers. API tests check incremental iteration, early stop, stream ownership and untouched stdout; read/missing-file errors are also covered.
 
 Gzip tests cover file/binary-stdin parity, unchanged source bytes, explicit format selection, decompressed line errors, concatenated/empty members, corrupt headers/DEFLATE/checksums, truncation and trailing invalid data. API tests check bounded compressed reads and caller stream ownership, including failures; text-only stdin is rejected.
+
+Line-limit tests cover exact UTF-8/terminator boundaries, file/stdin/gzip parity, rejection before parsing, bounded `readline` requests, invalid arguments before input access, API stream requirements/ownership, empty streams, strict validation and silent success.
 
 ## Continuous integration
 
