@@ -45,11 +45,39 @@ def format_json(text, sort_keys=False, *, ensure_ascii=False, compact=False):
                       sort_keys=sort_keys, allow_nan=False) + "\n"
 
 
-def validate_json_lines(source):
+def check_line_limit(limit):
+    if limit is not None and (type(limit) is not int or not 0 < limit < sys.maxsize):
+        raise ValueError("Expected a positive byte limit smaller than sys.maxsize")
+
+
+def parse_line_limit(value):
+    try:
+        limit = int(value)
+        check_line_limit(limit)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(
+            "expected a positive byte limit smaller than sys.maxsize"
+        ) from error
+    return limit
+
+
+def validate_json_lines(source, *, max_line_bytes=None):
     """Validate an iterable of UTF-8 byte/text lines; return its record count."""
+    check_line_limit(max_line_bytes)
+    if max_line_bytes is not None:
+        if not callable(getattr(source, "readline", None)):
+            raise ValueError("A byte limit requires a binary stream with readline")
+        lines = iter(lambda: source.readline(max_line_bytes + 1), b"")
+    else:
+        lines = source
     count = 0
-    for count, line in enumerate(source, start=1):
+    for count, line in enumerate(lines, start=1):
         try:
+            if max_line_bytes is not None:
+                if not isinstance(line, bytes):
+                    raise ValueError("A byte limit requires a binary stream")
+                if len(line) > max_line_bytes:
+                    raise ValueError(f"Line exceeds {max_line_bytes} bytes including terminator")
             text = line.decode("utf-8") if isinstance(line, bytes) else line
             if not text.strip():
                 raise ValueError("Blank lines are not valid JSON values")
@@ -59,11 +87,11 @@ def validate_json_lines(source):
     return count
 
 
-def validate_gzip_json_lines(source):
+def validate_gzip_json_lines(source, *, max_line_bytes=None):
     """Validate gzip-compressed JSON Lines without closing the binary source."""
     try:
         with gzip.GzipFile(fileobj=source, mode="rb") as decoded:
-            return validate_json_lines(decoded)
+            return validate_json_lines(decoded, max_line_bytes=max_line_bytes)
     except (EOFError, zlib.error) as error:
         raise ValueError("Invalid gzip input: " + str(error)) from error
 
@@ -118,6 +146,8 @@ def main(argv=None):
                                help="UTF-8 JSON Lines file, or - for stdin")
     lines_command.add_argument("--gzip", action="store_true",
                                help="Read gzip-compressed binary input")
+    lines_command.add_argument("--max-line-bytes", type=parse_line_limit, metavar="N",
+                               help="Reject lines longer than N bytes, including line terminators")
     hash_command = commands.add_parser("sha256", help="Calculate a file checksum")
     hash_command.add_argument("file", help="file to hash, or - for binary stdin")
     hash_command.add_argument("--expect", type=parse_sha256_digest, metavar="DIGEST",
@@ -142,11 +172,13 @@ def main(argv=None):
                 if source is None:
                     if args.gzip:
                         raise ValueError("Gzip stdin requires a binary input stream")
+                    if args.max_line_bytes is not None:
+                        raise ValueError("JSON Lines byte limits require a binary input stream")
                     source = sys.stdin
-                validate(source)
+                validate(source, max_line_bytes=args.max_line_bytes)
             else:
                 with Path(args.file).open("rb") as source:
-                    validate(source)
+                    validate(source, max_line_bytes=args.max_line_bytes)
         else:
             if args.file == "-":
                 source = getattr(sys.stdin, "buffer", None)

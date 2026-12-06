@@ -6,9 +6,13 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: optional JSON Lines byte limit
+
+[#29](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/29): `jsonl --max-line-bytes N` and keyword-only API limits use bounded `readline(N+1)` calls and reject oversized physical lines before full decoding/parsing. Applies after gzip decompression, counts UTF-8 bytes including terminators, and retains unbounded defaults. Includes boundary, early-rejection, stream, file/stdin/gzip and argument tests. This is a per-line cap, not a total-resource limit.
+
 ## Delivered: gzip JSON Lines input
 
-[#27](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/27): explicit `jsonl --gzip` and `validate_gzip_json_lines(source)` validate compressed logs incrementally without intermediate files. Retains strict decompressed-record errors, caller stream ownership and plain-mode behavior; adds corrupt/truncated-stream, member, file/stdin and binary-input tests. No fixed decompressed-size or processing-time limit is enforced.
+[#27](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/27): explicit `jsonl --gzip` and `validate_gzip_json_lines(source)` validate compressed logs incrementally without intermediate files. Retains strict decompressed-record errors, caller stream ownership and plain-mode behavior; adds corrupt/truncated-stream, member, file/stdin and binary-input tests. See the optional per-line limit above; no total decompressed-size or processing-time limit is enforced.
 
 ## Delivered: incremental JSON Lines validation
 
