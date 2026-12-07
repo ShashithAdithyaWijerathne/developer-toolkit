@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: handled unavailable binary reads
+
+[#31](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/31): JSON byte stdin and SHA-256 stream reads detect `None` as a would-block I/O error and use the existing clean CLI failure path. They preserve EOF handling, avoid retries/success output and leave caller streams open. Includes portable simulated reads and POSIX nonblocking-pipe regressions; asynchronous input remains unsupported.
+
 ## Delivered: optional JSON Lines byte limit
 
 [#29](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/29): `jsonl --max-line-bytes N` and keyword-only API limits use bounded `readline(N+1)` calls and reject oversized physical lines before full decoding/parsing. Applies after gzip decompression, counts UTF-8 bytes including terminators, and retains unbounded defaults. Includes boundary, early-rejection, stream, file/stdin/gzip and argument tests. This is a per-line cap, not a total-resource limit.

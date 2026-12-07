@@ -174,6 +174,8 @@ JSON formatting and checksum output are flushed before success is returned. A wr
 
 The standalone command closes stdout while exiting after an operation failure to avoid retrying a failed buffer during interpreter shutdown. Python callers of `main` retain ownership of their streams: output is flushed, but streams are not closed. Silent `json --check` neither writes nor flushes stdout.
 
+JSON byte-stdin reads and checksum streams expect blocking input. If a binary `read()` returns `None` because bytes are not yet available, these helpers raise `BlockingIOError("Input read would block; use a blocking input stream")`; CLI commands handle it with exit `1`, stderr and no success output. They do not retry or close caller-owned input streams. An empty byte result (`b""`) still means EOF, so empty checksum input retains its valid digest. If the underlying read already raises `BlockingIOError`, that error follows the existing handled I/O path. This is clean failure handling, not asynchronous input support: use blocking streams for complete-input processing. A failed checksum may already have consumed a prefix, and no partial digest is returned.
+
 ## Tests
 
 Run from the repository root:
@@ -201,6 +203,8 @@ JSON Lines tests cover file/stdin parity, Unicode under restricted stdout encodi
 Gzip tests cover file/binary-stdin parity, unchanged source bytes, explicit format selection, decompressed line errors, concatenated/empty members, corrupt headers/DEFLATE/checksums, truncation and trailing invalid data. API tests check bounded compressed reads and caller stream ownership, including failures; text-only stdin is rejected.
 
 Line-limit tests cover exact UTF-8/terminator boundaries, file/stdin/gzip parity, rejection before parsing, bounded `readline` requests, invalid arguments before input access, API stream requirements/ownership, empty streams, strict validation and silent success.
+
+Input-readiness tests cover unavailable binary reads before/after checksum data, absent digest output, JSON formatting/checking, no retry and caller stream ownership. Real nonblocking-pipe subprocess tests run on POSIX systems and are skipped elsewhere; portable simulated-read coverage runs on all CI platforms.
 
 ## Continuous integration
 
