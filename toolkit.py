@@ -100,6 +100,8 @@ def sha256_stream(source):
     """Hash a binary stream from its current position without closing it."""
     digest = hashlib.sha256()
     for chunk in iter(lambda: source.read(1024 * 1024), b""):
+        if chunk is None:
+            raise BlockingIOError("Input read would block; use a blocking input stream")
         digest.update(chunk)
     return digest.hexdigest()
 
@@ -123,7 +125,10 @@ def read_json_stdin():
     """Decode byte stdin as strict UTF-8, independent of the stream locale."""
     binary = getattr(sys.stdin, "buffer", None)
     if binary is not None:
-        return binary.read().decode("utf-8-sig")
+        data = binary.read()
+        if data is None:
+            raise BlockingIOError("Input read would block; use a blocking input stream")
+        return data.decode("utf-8-sig")
     # Embedded callers may replace stdin with an already decoded text stream.
     return sys.stdin.read().removeprefix("\ufeff")
 
