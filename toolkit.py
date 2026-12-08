@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import sys
@@ -61,9 +62,29 @@ def parse_line_limit(value):
     return limit
 
 
+def require_blocking_json_lines(source):
+    """Reject known nonblocking descriptors before line readers can mistake EOF."""
+    probe = getattr(os, "get_blocking", None)
+    if probe is None:
+        return
+    try:
+        descriptor = source.fileno()
+    except (AttributeError, OSError, ValueError):
+        # In-memory streams and general iterables need not expose a descriptor.
+        return
+    try:
+        blocking = probe(descriptor)
+    except OSError:
+        # Some platforms cannot query all descriptor types.
+        return
+    if not blocking:
+        raise BlockingIOError("JSON Lines requires a blocking input stream")
+
+
 def validate_json_lines(source, *, max_line_bytes=None):
     """Validate an iterable of UTF-8 byte/text lines; return its record count."""
     check_line_limit(max_line_bytes)
+    require_blocking_json_lines(source)
     if max_line_bytes is not None:
         if not callable(getattr(source, "readline", None)):
             raise ValueError("A byte limit requires a binary stream with readline")
@@ -89,6 +110,7 @@ def validate_json_lines(source, *, max_line_bytes=None):
 
 def validate_gzip_json_lines(source, *, max_line_bytes=None):
     """Validate gzip-compressed JSON Lines without closing the binary source."""
+    require_blocking_json_lines(source)
     try:
         with gzip.GzipFile(fileobj=source, mode="rb") as decoded:
             return validate_json_lines(decoded, max_line_bytes=max_line_bytes)

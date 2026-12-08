@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: reject known nonblocking JSON Lines descriptors
+
+[#33](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/33): reject descriptors known to be nonblocking before plain/gzip JSON Lines reading, preventing false validation success before EOF and gzip decoder tracebacks. Includes real open-pipe regressions before/after available records, optional byte-limit coverage, portable descriptor checks and unchanged caller ownership. Platforms/streams without a usable blocking-mode query retain existing behavior and require caller-provided blocking input; asynchronous processing remains unsupported.
+
 ## Delivered: handled unavailable binary reads
 
 [#31](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/31): JSON byte stdin and SHA-256 stream reads detect `None` as a would-block I/O error and use the existing clean CLI failure path. They preserve EOF handling, avoid retries/success output and leave caller streams open. Includes portable simulated reads and POSIX nonblocking-pipe regressions; asynchronous input remains unsupported.
