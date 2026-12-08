@@ -131,6 +131,12 @@ With a limit, each `readline` requests at most `N+1` bytes; an oversized prefix 
 
 Python callers can pass keyword-only `max_line_bytes=N` to either `validate_json_lines` or `validate_gzip_json_lines`. Limited plain input requires a binary stream with `readline`; text-only streams and general line iterables remain supported only without a byte limit. Sources remain caller-owned. A line cap bounds the requested line buffer and rejects before constructing its full parsed object, but decoder buffers, parsed objects for accepted records and Python overhead still consume memory. It does not impose a total-memory, total-input, decompression-ratio or time limit.
 
+### JSON Lines input must be blocking
+
+Both plain and gzip JSON Lines validation require complete input. On platforms that expose descriptor blocking mode, a source known to be nonblocking is rejected **before reading** with `BlockingIOError("JSON Lines requires a blocking input stream")`. The CLI reports exit `1` with stderr and no stdout, including with `--max-line-bytes`. An open pipe with no available bytes is not treated as a successfully validated empty log. Caller-owned streams remain open; use a blocking input stream rather than retrying this command on partial input.
+
+In-memory streams and general iterables retain their existing contracts. If the platform lacks the blocking-mode query, or a stream has no queryable descriptor, the guard cannot determine readiness; callers must still provide blocking, complete-input behavior. This is not asynchronous stream support and does not add polling or retries. Normal files and blocking pipelines retain their existing behavior.
+
 ### Calculate a checksum
 
 ```sh
@@ -205,6 +211,8 @@ Gzip tests cover file/binary-stdin parity, unchanged source bytes, explicit form
 Line-limit tests cover exact UTF-8/terminator boundaries, file/stdin/gzip parity, rejection before parsing, bounded `readline` requests, invalid arguments before input access, API stream requirements/ownership, empty streams, strict validation and silent success.
 
 Input-readiness tests cover unavailable binary reads before/after checksum data, absent digest output, JSON formatting/checking, no retry and caller stream ownership. Real nonblocking-pipe subprocess tests run on POSIX systems and are skipped elsewhere; portable simulated-read coverage runs on all CI platforms.
+
+JSON Lines blocking-input tests cover rejection before reads, handled CLI failures, stream ownership and platforms/streams without a usable descriptor query. Real open nonblocking pipes with no bytes or an available valid record are tested on POSIX, across plain/gzip and limited/unlimited modes; these pipe tests are skipped elsewhere while portable simulated-descriptor tests run on every CI platform.
 
 ## Continuous integration
 
