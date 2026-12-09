@@ -62,8 +62,8 @@ def parse_line_limit(value):
     return limit
 
 
-def require_blocking_json_lines(source):
-    """Reject known nonblocking descriptors before line readers can mistake EOF."""
+def require_blocking_input(source, *, description):
+    """Reject known nonblocking descriptors before accepting partial input."""
     probe = getattr(os, "get_blocking", None)
     if probe is None:
         return
@@ -78,7 +78,12 @@ def require_blocking_json_lines(source):
         # Some platforms cannot query all descriptor types.
         return
     if not blocking:
-        raise BlockingIOError("JSON Lines requires a blocking input stream")
+        raise BlockingIOError(description + " requires a blocking input stream")
+
+
+def require_blocking_json_lines(source):
+    """Keep the JSON Lines guard and its diagnostic available to callers."""
+    require_blocking_input(source, description="JSON Lines")
 
 
 def validate_json_lines(source, *, max_line_bytes=None):
@@ -147,6 +152,7 @@ def read_json_stdin():
     """Decode byte stdin as strict UTF-8, independent of the stream locale."""
     binary = getattr(sys.stdin, "buffer", None)
     if binary is not None:
+        require_blocking_input(binary, description="JSON stdin")
         data = binary.read()
         if data is None:
             raise BlockingIOError("Input read would block; use a blocking input stream")

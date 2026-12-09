@@ -180,6 +180,8 @@ JSON formatting and checksum output are flushed before success is returned. A wr
 
 The standalone command closes stdout while exiting after an operation failure to avoid retrying a failed buffer during interpreter shutdown. Python callers of `main` retain ownership of their streams: output is flushed, but streams are not closed. Silent `json --check` neither writes nor flushes stdout.
 
+JSON byte stdin requires complete, blocking input. A descriptor known to be nonblocking is rejected before reading with `BlockingIOError("JSON stdin requires a blocking input stream")`, including when a valid JSON prefix is already available. Formatting, compact output and `--check` then exit `1` with stderr and no stdout, rather than treating an available prefix as proof of EOF. Caller streams remain open. If the platform has no blocking-mode query or the descriptor cannot be queried, callers remain responsible for providing blocking input; in-memory and embedded text-stream behavior is unchanged. No polling or retries are added.
+
 JSON byte-stdin reads and checksum streams expect blocking input. If a binary `read()` returns `None` because bytes are not yet available, these helpers raise `BlockingIOError("Input read would block; use a blocking input stream")`; CLI commands handle it with exit `1`, stderr and no success output. They do not retry or close caller-owned input streams. An empty byte result (`b""`) still means EOF, so empty checksum input retains its valid digest. If the underlying read already raises `BlockingIOError`, that error follows the existing handled I/O path. This is clean failure handling, not asynchronous input support: use blocking streams for complete-input processing. A failed checksum may already have consumed a prefix, and no partial digest is returned.
 
 ## Tests
@@ -213,6 +215,8 @@ Line-limit tests cover exact UTF-8/terminator boundaries, file/stdin/gzip parity
 Input-readiness tests cover unavailable binary reads before/after checksum data, absent digest output, JSON formatting/checking, no retry and caller stream ownership. Real nonblocking-pipe subprocess tests run on POSIX systems and are skipped elsewhere; portable simulated-read coverage runs on all CI platforms.
 
 JSON Lines blocking-input tests cover rejection before reads, handled CLI failures, stream ownership and platforms/streams without a usable descriptor query. Real open nonblocking pipes with no bytes or an available valid record are tested on POSIX, across plain/gzip and limited/unlimited modes; these pipe tests are skipped elsewhere while portable simulated-descriptor tests run on every CI platform.
+
+JSON stdin blocking-input regressions cover rejection before consumption/output, blocking and unqueryable descriptors, UTF-8/BOM and embedded text streams. POSIX subprocess cases keep a writer open with empty input or available object/scalar/BOM prefixes across formatting, check and compact modes; portable descriptor simulations run on all CI platforms.
 
 ## Continuous integration
 
