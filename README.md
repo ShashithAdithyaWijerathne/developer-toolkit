@@ -104,8 +104,10 @@ Use `--gzip` to validate compressed logs without an intermediate decompressed fi
 
 ```sh
 python toolkit.py jsonl events.jsonl.gz --gzip
-python -c "import gzip,sys; sys.stdout.buffer.write(gzip.compress(b'{}\\n42\\n'))" | python toolkit.py jsonl - --gzip
+python -c "import gzip,sys; sys.stdout.buffer.write(gzip.compress(b'{}\n42\n'))" | python toolkit.py jsonl - --gzip
 ```
+
+The producer compresses two records (`{}` and `42`) separated by LF bytes. Keep the single backslash in each Python `\n` escape as shown; doubling it can produce literal backslash text in shells that preserve backslashes.
 
 The flag explicitly selects gzip decoding for files or binary stdin. Filename suffixes do not select a format: without `--gzip`, even a `.gz` path is treated as plain UTF-8 JSON Lines. Compressed stdin must preserve binary bytes; embedded callers with text-only stdin receive an error instead of re-encoding guessed data. Shells that transform binary pipelines can corrupt compressed input, so use a file path in those environments.
 
