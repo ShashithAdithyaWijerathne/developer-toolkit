@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: reject partial nonblocking JSON stdin
+
+[#35](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/35): code review reproduced single-document JSON accepting a valid currently available prefix before a nonblocking pipe reached EOF. Share the descriptor guard with JSON Lines and reject known nonblocking binary stdin before reads or output. Cover format/check/compact modes, stream ownership, UTF-8/BOM, embedded text input and unsupported descriptor queries. The prior JSON Lines guard and diagnostics remain available; no asynchronous processing is added.
+
 ## Delivered: reject known nonblocking JSON Lines descriptors
 
 [#33](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/33): reject descriptors known to be nonblocking before plain/gzip JSON Lines reading, preventing false validation success before EOF and gzip decoder tracebacks. Includes real open-pipe regressions before/after available records, optional byte-limit coverage, portable descriptor checks and unchanged caller ownership. Platforms/streams without a usable blocking-mode query retain existing behavior and require caller-provided blocking input; asynchronous processing remains unsupported.
