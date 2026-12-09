@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: portable gzip example quoting
+
+[#37](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/37): remove duplicated backslashes in the README gzip producer so both POSIX-parsed and backslash-preserving Python code arguments produce two LF-separated JSON Lines records. Verified the copied POSIX pipeline, literal producer bytes, silent validation and the optional line-size boundary. Binary-transforming shell pipelines still require the documented file-path alternative; no native Windows shell validation was performed locally.
+
 ## Delivered: reject partial nonblocking JSON stdin
 
 [#35](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/35): code review reproduced single-document JSON accepting a valid currently available prefix before a nonblocking pipe reached EOF. Share the descriptor guard with JSON Lines and reject known nonblocking binary stdin before reads or output. Cover format/check/compact modes, stream ownership, UTF-8/BOM, embedded text input and unsupported descriptor queries. The prior JSON Lines guard and diagnostics remain available; no asynchronous processing is added.
