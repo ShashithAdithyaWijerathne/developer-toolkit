@@ -174,9 +174,11 @@ def main(argv=None):
                               help="Escape non-ASCII characters in JSON output")
     json_command.add_argument("--check", action="store_true",
                               help="Validate JSON without writing formatted output")
-    lines_command = commands.add_parser("jsonl", help="Validate JSON Lines silently")
+    lines_command = commands.add_parser("jsonl", help="Validate JSON Lines")
     lines_command.add_argument("file", nargs="?", default="-",
                                help="UTF-8 JSON Lines file, or - for stdin")
+    lines_command.add_argument("--count", action="store_true",
+                               help="Print the record count after successful validation")
     lines_command.add_argument("--gzip", action="store_true",
                                help="Read gzip-compressed binary input")
     lines_command.add_argument("--max-line-bytes", type=parse_line_limit, metavar="N",
@@ -208,10 +210,13 @@ def main(argv=None):
                     if args.max_line_bytes is not None:
                         raise ValueError("JSON Lines byte limits require a binary input stream")
                     source = sys.stdin
-                validate(source, max_line_bytes=args.max_line_bytes)
+                count = validate(source, max_line_bytes=args.max_line_bytes)
             else:
                 with Path(args.file).open("rb") as source:
-                    validate(source, max_line_bytes=args.max_line_bytes)
+                    count = validate(source, max_line_bytes=args.max_line_bytes)
+            if args.count:
+                print(count)
+                sys.stdout.flush()
         else:
             if args.file == "-":
                 source = getattr(sys.stdin, "buffer", None)

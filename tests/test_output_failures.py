@@ -1,5 +1,6 @@
 """Buffered output failures must be reported before interpreter shutdown."""
 import contextlib
+import gzip
 import io
 import os
 from pathlib import Path
@@ -55,6 +56,24 @@ class OutputFailureTests(unittest.TestCase):
         self.assertEqual(output.flush_calls, 1)
         self.assertFalse(output.buffer.closed)
 
+    def test_jsonl_count_output_errors_preserve_caller_streams(self):
+        class ImmediateFailure(DeferredFailure):
+            def write(self, text):
+                raise BrokenPipeError('simulated count write failure')
+
+        for compressed in (False, True):
+            for failure in (ImmediateFailure, DeferredFailure):
+                source = io.BytesIO(gzip.compress(b'{}\n42') if compressed else b'{}\n42')
+                output, errors = failure(), io.StringIO()
+                stdin = type('Input', (), {'buffer': source})()
+                options = ['--gzip'] if compressed else []
+                with patch('sys.stdin', stdin), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                    self.assertEqual(toolkit.main(['jsonl', '--count', *options]), 1)
+                self.assertIn('error:', errors.getvalue())
+                self.assertFalse(source.closed)
+                self.assertFalse(output.buffer.closed)
+                self.assertEqual(output.flush_calls, 0 if failure is ImmediateFailure else 1)
+
     def test_silent_check_does_not_touch_or_flush_stdout(self):
         output, errors = DeferredFailure(), io.StringIO()
         with patch('sys.stdin', io.StringIO('{"x":1}')):
@@ -73,7 +92,7 @@ class OutputFailureTests(unittest.TestCase):
 
     def test_real_closed_pipe_has_clean_error_exit(self):
         for arguments, payload in ((['json'], b'{}'), (['json', '--compact'], b'{}'),
-                                   (['sha256', '-'], b'abc')):
+                                   (['sha256', '-'], b'abc'), (['jsonl', '--count'], b'{}\n')):
             with self.subTest(arguments=arguments):
                 read_fd, write_fd = os.pipe()
                 os.close(read_fd)
@@ -88,7 +107,7 @@ class OutputFailureTests(unittest.TestCase):
     @unittest.skipUnless(Path('/dev/full').exists(), '/dev/full is unavailable')
     def test_full_destination_has_clean_error_exit(self):
         for arguments, payload in ((['json'], b'{}'), (['json', '--compact'], b'{}'),
-                                   (['sha256', '-'], b'abc')):
+                                   (['sha256', '-'], b'abc'), (['jsonl', '--count'], b'{}\n')):
             with self.subTest(arguments=arguments), open('/dev/full', 'wb') as destination:
                 result = subprocess.run(
                     [sys.executable, str(ROOT / 'toolkit.py'), *arguments],
