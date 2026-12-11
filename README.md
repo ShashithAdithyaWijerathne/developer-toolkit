@@ -7,7 +7,7 @@ Small, dependency-free command-line utilities for everyday development. Written 
 | Command | Purpose |
 | --- | --- |
 | `json` | Validate JSON and format it with two-space indentation |
-| `jsonl` | Validate JSON Lines logs/fixtures silently, one record at a time |
+| `jsonl` | Validate JSON Lines logs/fixtures one record at a time; optionally report the count |
 | `sha256` | Calculate or verify SHA-256 for a file or binary stdin using bounded memory |
 
 ## Getting started
@@ -92,11 +92,25 @@ python toolkit.py jsonl -
 python -c "print('{}'); print('[1,true,null]')" | python toolkit.py jsonl
 ```
 
-Omitting the path also reads stdin. Valid input exits `0` without stdout or stderr; the pipeline above is a runnable example. The validator stops at the first invalid record, exits `1` and reports its 1-based physical line number on stderr. It never modifies input files or closes stdin. Read errors and missing files also exit `1`. Argument errors exit `2`.
+Omitting the path also reads stdin. By default, valid input exits `0` without stdout or stderr; the pipeline above is a runnable example. The validator stops at the first invalid record, exits `1` and reports its 1-based physical line number on stderr. It never modifies input files or closes stdin. Read errors and missing files also exit `1`. Argument errors exit `2`.
 
 Following the [JSON Lines format](https://jsonlines.org/), input must be UTF-8 **without a BOM**, each line must contain a JSON value, and blank lines are errors. Objects, arrays and scalars such as `null` are accepted. LF and CRLF are supported; the last record need not end in a newline. A final newline terminates the record, but an additional empty line is invalid. Empty input is accepted as a zero-record stream. Unlike the single-document `json` command, `jsonl` rejects a leading BOM. Existing strict rules also reject duplicate keys, non-standard constants and float overflow. Pretty-printed multi-line documents belong with `json --check` instead.
 
 The validator reads and parses one line at a time without collecting records or formatting output. By default, memory use depends on the largest record and its parsed object; a single very long line can still exhaust memory. Use the optional line-size limit below to reject oversized lines before full decoding/parsing. Gzip support is opt-in as described below; other compression formats and JSON Lines formatting/conversion are not provided. Python callers can use `validate_json_lines(source)` with an iterable of UTF-8 byte lines or already-decoded text lines; it returns the record count without closing the source. Text callers must preserve LF record boundaries and provide correctly decoded text. Real byte stdin is decoded independently of its configured text encoding.
+
+### Count validated JSON Lines records
+
+Use `--count` to obtain the record count during the same validation pass:
+
+```sh
+python toolkit.py jsonl events.jsonl --count
+python toolkit.py jsonl events.jsonl.gz --gzip --count --max-line-bytes 1048576
+python -c "print('{}'); print('42')" | python toolkit.py jsonl --count
+```
+
+The pipeline prints `2` followed by a newline. The count is a decimal integer written to stdout only after the complete input validates; empty input prints `0`. CRLF and an unterminated last record are counted correctly. Files, binary/text stdin and gzip input retain the same strict validation rules and optional byte limit. Without `--count`, successful validation remains silent.
+
+Invalid JSON/UTF-8, oversized records, read failures and corrupt/truncated gzip trailers exit `1` with stderr and no count, even if earlier records were valid. Count output is flushed before success; a write/flush failure uses the existing handled output-error path and may leave partial output. Input streams remain caller-owned, and no record collection or second input/decompression pass is added. Python validator return values are unchanged.
 
 ### Validate gzip-compressed JSON Lines
 
@@ -178,7 +192,7 @@ The file-or-dash argument remains required. Use `./-` to hash a file literally n
 - `1`: a checksum mismatch, invalid input or a file/read/write error handled by the utility.
 - `2`: invalid command-line arguments.
 
-JSON formatting and checksum output are flushed before success is returned. A write/flush failure, such as a closed pipe or full destination, reports an error on stderr and exits with `1`. Some output may already have reached the destination when it fails; a failed operation does not guarantee an empty or complete output file.
+JSON formatting, JSON Lines count and checksum output are flushed before success is returned. A write/flush failure, such as a closed pipe or full destination, reports an error on stderr and exits with `1`. Some output may already have reached the destination when it fails; a failed operation does not guarantee an empty or complete output file.
 
 The standalone command closes stdout while exiting after an operation failure to avoid retrying a failed buffer during interpreter shutdown. Python callers of `main` retain ownership of their streams: output is flushed, but streams are not closed. Silent `json --check` neither writes nor flushes stdout.
 
@@ -219,6 +233,8 @@ Input-readiness tests cover unavailable binary reads before/after checksum data,
 JSON Lines blocking-input tests cover rejection before reads, handled CLI failures, stream ownership and platforms/streams without a usable descriptor query. Real open nonblocking pipes with no bytes or an available valid record are tested on POSIX, across plain/gzip and limited/unlimited modes; these pipe tests are skipped elsewhere while portable simulated-descriptor tests run on every CI platform.
 
 JSON stdin blocking-input regressions cover rejection before consumption/output, blocking and unqueryable descriptors, UTF-8/BOM and embedded text streams. POSIX subprocess cases keep a writer open with empty input or available object/scalar/BOM prefixes across formatting, check and compact modes; portable descriptor simulations run on all CI platforms.
+
+Count-mode regressions cover file/stdin/gzip parity, empty and unterminated records, Unicode/CRLF, unchanged inputs, strict/size/read/trailer failures without partial counts, incremental output timing and caller ownership. Count output also exercises simulated write/flush failures, real closed pipes and `/dev/full` where available.
 
 ## Continuous integration
 
