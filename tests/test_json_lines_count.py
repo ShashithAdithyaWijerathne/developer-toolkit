@@ -36,7 +36,7 @@ class JsonLinesCountTests(unittest.TestCase):
                     for source in ([], ['-'], [str(path)]):
                         result = self.run_cli(data, *source, *extra, '--max-line-bytes', '128')
                         self.assertEqual(result.returncode, 0, result.stderr)
-                        self.assertEqual(result.stdout, str(count).encode('ascii') + b'\n')
+                        self.assertEqual(result.stdout, str(count).encode('ascii') + os.linesep.encode('ascii'))
                         self.assertEqual(result.stderr, b'')
                     self.assertEqual(path.read_bytes(), data)
 

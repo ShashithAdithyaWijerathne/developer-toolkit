@@ -108,7 +108,7 @@ python toolkit.py jsonl events.jsonl.gz --gzip --count --max-line-bytes 1048576
 python -c "print('{}'); print('42')" | python toolkit.py jsonl --count
 ```
 
-The pipeline prints `2` followed by a newline. The count is a decimal integer written to stdout only after the complete input validates; empty input prints `0`. CRLF and an unterminated last record are counted correctly. Files, binary/text stdin and gzip input retain the same strict validation rules and optional byte limit. Without `--count`, successful validation remains silent.
+The pipeline prints `2` followed by a platform-native newline. The count is a decimal integer written to stdout only after the complete input validates; empty input prints `0`. CRLF and an unterminated last record are counted correctly. Files, binary/text stdin and gzip input retain the same strict validation rules and optional byte limit. Without `--count`, successful validation remains silent.
 
 Invalid JSON/UTF-8, oversized records, read failures and corrupt/truncated gzip trailers exit `1` with stderr and no count, even if earlier records were valid. Count output is flushed before success; a write/flush failure uses the existing handled output-error path and may leave partial output. Input streams remain caller-owned, and no record collection or second input/decompression pass is added. Python validator return values are unchanged.
 
