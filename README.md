@@ -236,6 +236,8 @@ JSON stdin blocking-input regressions cover rejection before consumption/output,
 
 Count-mode regressions cover file/stdin/gzip parity, empty and unterminated records, Unicode/CRLF, unchanged inputs, strict/size/read/trailer failures without partial counts, incremental output timing and caller ownership. Count output also exercises simulated write/flush failures, real closed pipes and `/dev/full` where available.
 
+Embedded JSON Lines sources that yield `None` or return it from bounded `readline()` signal unavailable input. Validation raises `BlockingIOError`, and the CLI reports exit `1` without a count. It stops immediately without retrying or closing the source. This also applies when the source has no queryable descriptor. A bounded `readline()` returning `b""` continues to mean EOF. These checks do not add asynchronous input support.
+
 ## Continuous integration
 
 [Python tests](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/actions/workflows/tests.yml) runs the regression suite and CLI help on Linux, Windows and macOS with Python 3.10 and 3.14. The matrix exercises the documented minimum version and a newer stable version; it does not test every intermediate Python release.

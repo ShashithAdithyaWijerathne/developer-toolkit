@@ -98,6 +98,8 @@ def validate_json_lines(source, *, max_line_bytes=None):
         lines = source
     count = 0
     for count, line in enumerate(lines, start=1):
+        if line is None:
+            raise BlockingIOError("Input read would block; use a blocking input stream")
         try:
             if max_line_bytes is not None:
                 if not isinstance(line, bytes):

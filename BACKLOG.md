@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: unavailable embedded JSON Lines reads
+
+[#41](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/41): review reproduced an unlimited-mode AttributeError and a misleading limited-mode binary-type error when descriptor-less embedded sources return `None`. Both paths now raise the existing blocking-input error immediately, with no retry, partial count or source closure. Portable regressions cover initial/after-record failures, silent/count CLI modes, bounded reads and unchanged empty-byte EOF behavior.
+
 ## Delivered: validated JSON Lines record counts
 
 [#39](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/39): opt-in `jsonl --count` exposes the validators' existing count after full successful validation, avoiding a second input/decompression pass or a wrapper script. Supports files/stdin, gzip and line limits while preserving silent defaults. Includes strict/read/trailer failure, streaming output timing, ownership and destination-failure regressions; no partial count is reported for failed validation.
