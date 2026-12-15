@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: unavailable compressed reads
+
+[#43](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/43): reproduced a decoder TypeError when compressed embedded input returns None. Reject that result before gzip header/trailer processing, preserve caller ownership and EOF semantics, and cover pending reads before/after a valid member, byte limits and CLI count failures. Reviewed gzip input handling.
+
 ## Delivered: unavailable embedded JSON Lines reads
 
 [#41](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/41): review reproduced an unlimited-mode AttributeError and a misleading limited-mode binary-type error when descriptor-less embedded sources return `None`. Both paths now raise the existing blocking-input error immediately, with no retry, partial count or source closure. Portable regressions cover initial/after-record failures, silent/count CLI modes, bounded reads and unchanged empty-byte EOF behavior.
@@ -65,3 +69,4 @@ No additional task has been independently verified and prioritized yet. Inspect 
 ## Delivered: streaming checksum input
 
 [#13](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/13): explicit `sha256 -` with bounded binary reads, existing verification semantics, no stdin ownership transfer, regression tests and pipeline examples.
+
