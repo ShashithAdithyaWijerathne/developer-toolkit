@@ -125,7 +125,7 @@ The producer compresses two records (`{}` and `42`) separated by LF bytes. Keep 
 
 The flag explicitly selects gzip decoding for files or binary stdin. Filename suffixes do not select a format: without `--gzip`, even a `.gz` path is treated as plain UTF-8 JSON Lines. Compressed stdin must preserve binary bytes; embedded callers with text-only stdin receive an error instead of re-encoding guessed data. Shells that transform binary pipelines can corrupt compressed input, so use a file path in those environments.
 
-Decoding is incremental and feeds the same strict per-line validator. JSON/UTF-8 errors report the decompressed line number. Invalid headers, truncated streams, DEFLATE errors and gzip checksum failures produce a handled exit `1` with stderr and no stdout. Full successful validation reads through EOF, including gzip trailers. Validation stops at the first invalid JSON record; it does not promise to check the remainder of a gzip stream after that failure. Source files are unchanged and stdin stays open.
+Decoding is incremental and feeds the same strict per-line validator. JSON/UTF-8 errors report the decompressed line number. Invalid headers, truncated streams, DEFLATE errors and gzip checksum failures produce a handled exit `1` with stderr and no stdout. Full successful validation reads through EOF, including gzip trailers. Validation stops at the first invalid JSON record; it does not promise to check the remainder of a gzip stream after that failure. Source files are unchanged and stdin stays open. Embedded compressed sources whose `read()` returns `None` raise the same handled blocking-input error as plain input, including after a valid gzip member. No partial count is emitted or read retried.
 
 Concatenated gzip members form one decompressed log; put record separators between records even across member boundaries. Empty members and empty input are accepted as zero records, following the standard-library decoder's empty-stream behavior. `validate_gzip_json_lines(binary_source)` returns the record count and leaves the caller's source open, on success or failure.
 
@@ -249,3 +249,4 @@ Checks run on pull requests to `main`, pushes to `main`, and manual dispatch. Jo
 See [CONTRIBUTING.md](CONTRIBUTING.md) for reproduction steps, validation expectations and co-author attribution.
 
 See [BACKLOG.md](BACKLOG.md) for the small prioritized development backlog and acceptance criteria.
+

@@ -115,11 +115,27 @@ def validate_json_lines(source, *, max_line_bytes=None):
     return count
 
 
+class _BlockingGzipSource:
+    """Keep unavailable compressed reads out of the gzip decoder."""
+
+    def __init__(self, source):
+        self.source = source
+
+    def read(self, size=-1):
+        data = self.source.read(size)
+        if data is None:
+            raise BlockingIOError("Input read would block; use a blocking input stream")
+        return data
+
+    def __getattr__(self, name):
+        return getattr(self.source, name)
+
+
 def validate_gzip_json_lines(source, *, max_line_bytes=None):
     """Validate gzip-compressed JSON Lines without closing the binary source."""
     require_blocking_json_lines(source)
     try:
-        with gzip.GzipFile(fileobj=source, mode="rb") as decoded:
+        with gzip.GzipFile(fileobj=_BlockingGzipSource(source), mode="rb") as decoded:
             return validate_json_lines(decoded, max_line_bytes=max_line_bytes)
     except (EOFError, zlib.error) as error:
         raise ValueError("Invalid gzip input: " + str(error)) from error
@@ -248,3 +264,4 @@ if __name__ == "__main__":
         except (OSError, UnicodeError):
             pass
     raise SystemExit(exit_code)
+
