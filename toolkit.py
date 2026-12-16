@@ -125,7 +125,20 @@ class _BlockingGzipSource:
         data = self.source.read(size)
         if data is None:
             raise BlockingIOError("Input read would block; use a blocking input stream")
-        return data
+        if size <= 0 or not data or len(data) == size:
+            return data
+        # Blocking raw streams may return fewer bytes than requested.
+        chunks = [data]
+        remaining = size - len(data)
+        while remaining > 0:
+            chunk = self.source.read(remaining)
+            if chunk is None:
+                raise BlockingIOError("Input read would block; use a blocking input stream")
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b"".join(chunks)
 
     def __getattr__(self, name):
         return getattr(self.source, name)

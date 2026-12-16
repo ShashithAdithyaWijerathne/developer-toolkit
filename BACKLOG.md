@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: short compressed reads
+
+[#45](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/45): reproduced valid gzip rejection when a blocking source returns one byte per read. Combine bounded positive reads for the decoder, preserving EOF, unavailable-input errors and source ownership. Added concatenated-member, truncation, pending-header, CLI count and byte-limit regressions. Reviewed compressed source adaptation.
+
 ## Delivered: unavailable compressed reads
 
 [#43](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/43): reproduced a decoder TypeError when compressed embedded input returns None. Reject that result before gzip header/trailer processing, preserve caller ownership and EOF semantics, and cover pending reads before/after a valid member, byte limits and CLI count failures. Reviewed gzip input handling.
