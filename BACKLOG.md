@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: prompt failure on compressed records
+
+[#47](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/47): reproduced a raw blocking pipe waiting for more bytes after a complete invalid gzip JSON Lines record. Limit read coalescing to the two-byte gzip signature and preserve short body reads. Portable tests verify invalid/oversized records, count silence, first-error line numbers and stream ownership. A POSIX subprocess keeps the pipe writer open and confirms prompt rejection. Existing short-read, unavailable-input, member and trailer regressions remain in the suite. Reviewed the entire toolkit, with focused inspection of compressed-source adaptation and checksum input. No checksum defect was verified.
+
 ## Delivered: short compressed reads
 
 [#45](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/45): reproduced valid gzip rejection when a blocking source returns one byte per read. Combine bounded positive reads for the decoder, preserving EOF, unavailable-input errors and source ownership. Added concatenated-member, truncation, pending-header, CLI count and byte-limit regressions. Reviewed compressed source adaptation.

@@ -125,9 +125,11 @@ class _BlockingGzipSource:
         data = self.source.read(size)
         if data is None:
             raise BlockingIOError("Input read would block; use a blocking input stream")
-        if size <= 0 or not data or len(data) == size:
+        if size != 2 or not data or len(data) == size:
             return data
-        # Blocking raw streams may return fewer bytes than requested.
+        # gzip reads its two-byte magic signature without an exact-read loop.
+        # Other header/trailer fields already handle short reads. Preserve short
+        # body reads so an available invalid record can fail before another read.
         chunks = [data]
         remaining = size - len(data)
         while remaining > 0:
