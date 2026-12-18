@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: strict stderr encoding
+
+[#49](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/49): reproduced UnicodeEncodeError from embedded main callers using strict ASCII stderr when a missing filename contains Unicode. Preserve encodable diagnostics and fall back to ASCII escapes on encoding failure. Tests cover all three commands, ASCII/cp1252/UTF-8 and caller stream ownership. Standard Python process stderr already uses replacement handling. Reviewed common error reporting and existing checksum/JSON command paths.
+
 ## Delivered: prompt failure on compressed records
 
 [#47](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/47): reproduced a raw blocking pipe waiting for more bytes after a complete invalid gzip JSON Lines record. Limit read coalescing to the two-byte gzip signature and preserve short body reads. Portable tests verify invalid/oversized records, count silence, first-error line numbers and stream ownership. A POSIX subprocess keeps the pipe writer open and confirms prompt rejection. Existing short-read, unavailable-input, member and trailer regressions remain in the suite. Reviewed the entire toolkit, with focused inspection of compressed-source adaptation and checksum input. No checksum defect was verified.
