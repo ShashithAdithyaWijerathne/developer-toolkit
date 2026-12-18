@@ -264,7 +264,12 @@ def main(argv=None):
             print(digest)
             sys.stdout.flush()
     except (OSError, UnicodeError, ValueError, RecursionError) as error:
-        print("error: " + str(error), file=sys.stderr)
+        message = "error: " + str(error)
+        try:
+            print(message, file=sys.stderr)
+        except UnicodeEncodeError:
+            # Embedded callers may supply a stricter stderr than Python's default.
+            print(message.encode("ascii", "backslashreplace").decode("ascii"), file=sys.stderr)
         return 1
     return 0
 
