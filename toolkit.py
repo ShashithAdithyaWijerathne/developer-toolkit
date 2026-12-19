@@ -191,7 +191,10 @@ def read_json_stdin():
             raise BlockingIOError("Input read would block; use a blocking input stream")
         return data.decode("utf-8-sig")
     # Embedded callers may replace stdin with an already decoded text stream.
-    return sys.stdin.read().removeprefix("\ufeff")
+    text = sys.stdin.read()
+    if text is None:
+        raise BlockingIOError("Input read would block; use a blocking input stream")
+    return text.removeprefix("\ufeff")
 
 
 def main(argv=None):
