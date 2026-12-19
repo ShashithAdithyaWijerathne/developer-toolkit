@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: unavailable embedded text input
+
+[#51](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/51) reproduces a None text read escaping as AttributeError. JSON formatting and check mode now report the existing would-block error with exit 1. Regression tests verify silent stdout, caller ownership and valid Unicode/BOM text. Reviewed JSON input and error paths. Physical stderr failures remain outside this change.
+
 ## Delivered: strict stderr encoding
 
 [#49](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/49): reproduced UnicodeEncodeError from embedded main callers using strict ASCII stderr when a missing filename contains Unicode. Preserve encodable diagnostics and fall back to ASCII escapes on encoding failure. Tests cover all three commands, ASCII/cp1252/UTF-8 and caller stream ownership. Standard Python process stderr already uses replacement handling. Reviewed common error reporting and existing checksum/JSON command paths.
