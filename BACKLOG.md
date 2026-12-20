@@ -6,6 +6,10 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: blocking embedded text JSON input
+
+[#53](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/53) reproduces acceptance of a valid text prefix from a known nonblocking descriptor. Apply the shared input guard before text reads. Tests cover formatting/check modes, no consumption, stream ownership and blocking text BOM support. Reviewed both JSON stdin paths. Streams without queryable descriptors still rely on their read contract.
+
 ## Delivered: unavailable embedded text input
 
 [#51](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/51) reproduces a None text read escaping as AttributeError. JSON formatting and check mode now report the existing would-block error with exit 1. Regression tests verify silent stdout, caller ownership and valid Unicode/BOM text. Reviewed JSON input and error paths. Physical stderr failures remain outside this change.
