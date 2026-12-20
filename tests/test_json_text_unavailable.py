@@ -40,7 +40,7 @@ class TextInputTests(unittest.TestCase):
             self.assertIn("JSON stdin requires a blocking input stream", errors.getvalue())
 
     def test_blocking_text_descriptor_accepts_bom(self):
-        source = io.StringIO('\\ufeff{}')
+        source = io.StringIO('\ufeff{}')
         with patch("sys.stdin", source), patch.object(source, "fileno", return_value=37):
             with patch("os.get_blocking", return_value=True, create=True):
                 self.assertEqual(toolkit.read_json_stdin(), "{}")
