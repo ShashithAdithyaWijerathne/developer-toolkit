@@ -41,9 +41,11 @@ def parse_json(text):
 def format_json(text, sort_keys=False, *, ensure_ascii=False, compact=False):
     """Validate strict JSON and return its formatted representation."""
     value = parse_json(text)
-    return json.dumps(value, ensure_ascii=ensure_ascii, indent=None if compact else 2,
+    output = json.dumps(value, ensure_ascii=ensure_ascii, indent=None if compact else 2,
                       separators=(",", ":") if compact else None,
-                      sort_keys=sort_keys, allow_nan=False) + "\n"
+                      sort_keys=sort_keys, allow_nan=False)
+    # Escaped unpaired surrogates can parse, but cannot be written as UTF-8.
+    return re.sub(r"[\ud800-\udfff]", lambda match: f"\\u{ord(match[0]):04x}", output) + "\n"
 
 
 def check_line_limit(limit):
