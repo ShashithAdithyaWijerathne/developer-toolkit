@@ -160,6 +160,7 @@ def validate_gzip_json_lines(source, *, max_line_bytes=None):
 
 def sha256_stream(source):
     """Hash a binary stream from its current position without closing it."""
+    require_blocking_input(source, description="SHA-256")
     digest = hashlib.sha256()
     for chunk in iter(lambda: source.read(1024 * 1024), b""):
         if chunk is None:
