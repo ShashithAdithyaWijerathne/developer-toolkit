@@ -101,6 +101,35 @@ class ChecksumStdinTests(unittest.TestCase):
                          hashlib.sha256(b"remaining data").hexdigest())
         self.assertFalse(source.closed)
 
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "set_blocking"),
+                         "requires a queryable nonblocking POSIX pipe")
+    def test_nonblocking_read1_cannot_report_a_prefix_digest(self):
+        read_fd, write_fd = os.pipe()
+        try:
+            with os.fdopen(read_fd, "rb") as stream:
+                os.set_blocking(stream.fileno(), False)
+                os.write(write_fd, b"abc")
+
+                class ReadOnceStream:
+                    fileno = stream.fileno
+                    read = stream.read1
+
+                source = ReadOnceStream()
+                stdin = type("Input", (), {"buffer": source})()
+                for arguments in ([], ["--expect", hashlib.sha256(b"abc").hexdigest()]):
+                    with self.subTest(arguments=arguments):
+                        output, errors = io.StringIO(), io.StringIO()
+                        with (patch("sys.stdin", stdin),
+                              contextlib.redirect_stdout(output),
+                              contextlib.redirect_stderr(errors)):
+                            self.assertEqual(toolkit.main(["sha256", "-", *arguments]), 1)
+                        self.assertEqual(output.getvalue(), "")
+                        self.assertIn("SHA-256 requires a blocking input stream", errors.getvalue())
+                self.assertFalse(stream.closed)
+                self.assertEqual(stream.read1(3), b"abc")
+        finally:
+            os.close(write_fd)
+
     def test_checksum_still_requires_explicit_input_argument(self):
         result = subprocess.run(
             [sys.executable, str(ROOT / "toolkit.py"), "sha256"],
