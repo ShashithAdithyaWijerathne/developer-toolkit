@@ -74,6 +74,27 @@ class DuplicateKeyDiagnosticTests(unittest.TestCase):
                     self.assertEqual(len(from_file.stderr.splitlines()), 1)
             self.assertEqual(path.read_bytes(), payload)
 
+    def test_file_and_stdin_preserve_original_syntax_error_positions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "input.json"
+            for payload in (b"\r\n{bad}", b"\xef\xbb\xbf\r{bad}"):
+                path.write_bytes(payload)
+                with self.assertRaises(json.JSONDecodeError) as raised:
+                    json.loads(payload.decode("utf-8-sig"))
+                error = raised.exception
+                location = f"line {error.lineno} column {error.colno} (char {error.pos})"
+
+                for options in ((), ("--check",)):
+                    with self.subTest(payload=payload, options=options):
+                        from_file = self.run_json(None, str(path), *options)
+                        from_stdin = self.run_json(payload, "-", *options)
+                        self.assertEqual(from_file.returncode, 1)
+                        self.assertEqual(from_stdin.returncode, 1)
+                        self.assertEqual(from_file.stdout + from_stdin.stdout, b"")
+                        self.assertEqual(from_file.stderr, from_stdin.stderr)
+                        self.assertIn(location.encode("ascii"), from_file.stderr)
+                self.assertEqual(path.read_bytes(), payload)
+
     def test_comparison_uses_decoded_key_not_diagnostic_representation(self):
         with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
             format_json('{"a":1,"\\u0061":2}')

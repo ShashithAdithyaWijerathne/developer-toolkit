@@ -231,8 +231,12 @@ def main(argv=None):
 
     try:
         if args.command == "json":
-            text = (read_json_stdin() if args.file == "-"
-                    else Path(args.file).read_text(encoding="utf-8-sig"))
+            if args.file == "-":
+                text = read_json_stdin()
+            else:
+                # Keep syntax error positions relative to the original text.
+                with Path(args.file).open(encoding="utf-8-sig", newline="") as source:
+                    text = source.read()
             if args.check:
                 parse_json(text)
             else:
