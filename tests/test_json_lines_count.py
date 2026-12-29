@@ -40,6 +40,28 @@ class JsonLinesCountTests(unittest.TestCase):
                         self.assertEqual(result.stderr, b'')
                     self.assertEqual(path.read_bytes(), data)
 
+    def test_require_records_for_files_and_stdin_in_plain_and_gzip_mode(self):
+        for payload in (b'', b'null', b'{}\nNaN\n'):
+            for compressed in (False, True):
+                data = gzip.compress(payload) if compressed else payload
+                options = ['--gzip'] if compressed else []
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / 'export.jsonl'
+                    path.write_bytes(data)
+                    for source in ('-', str(path)):
+                        with self.subTest(payload=payload, gzip=compressed, source=source):
+                            result = self.run_cli(data, source, *options, '--require-records')
+                            if payload == b'null':
+                                self.assertEqual(result.returncode, 0, result.stderr)
+                                self.assertEqual(result.stdout.splitlines(), [b'1'])
+                                self.assertEqual(result.stderr, b'')
+                            else:
+                                self.assertEqual(result.returncode, 1, result.stderr)
+                                self.assertEqual(result.stdout, b'')
+                                diagnostic = (b'Expected at least one JSON Lines record'
+                                              if not payload else b'JSON Lines line 2')
+                                self.assertIn(diagnostic, result.stderr)
+
     def test_invalid_records_limits_and_gzip_trailers_never_print_partial_counts(self):
         cases = [(b'{}\nNaN\n', []), (b'{}\n\n', []),
                  (b'{}\n{"x":1,"x":2}', []), (b'{}\n"\xff"', []),

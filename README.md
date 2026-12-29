@@ -112,6 +112,19 @@ The pipeline prints `2` followed by a platform-native newline. The count is a de
 
 Invalid JSON/UTF-8, oversized records, read failures and corrupt/truncated gzip trailers exit `1` with stderr and no count, even if earlier records were valid. Count output is flushed before success; a write/flush failure uses the existing handled output-error path and may leave partial output. Input streams remain caller-owned, and no record collection or second input/decompression pass is added. Python validator return values are unchanged.
 
+### Require at least one JSON Lines record
+
+Use `--require-records` when an empty export would indicate a failed import or upstream job:
+
+```bash
+python toolkit.py jsonl export.jsonl --require-records --count
+```
+
+An input with zero records exits `1` with a diagnostic and no count. This also
+applies to gzip input that decompresses to zero records. Omitting
+`--require-records` preserves the default acceptance of empty input. The
+command still validates every record and checks gzip trailers before success.
+
 ### Validate gzip-compressed JSON Lines
 
 Use `--gzip` to validate compressed logs without an intermediate decompressed file or an external decompressor:

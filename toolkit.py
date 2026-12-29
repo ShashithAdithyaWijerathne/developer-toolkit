@@ -219,6 +219,8 @@ def main(argv=None):
                                help="UTF-8 JSON Lines file, or - for stdin")
     lines_command.add_argument("--count", action="store_true",
                                help="Print the record count after successful validation")
+    lines_command.add_argument("--require-records", action="store_true",
+                               help="Fail when the input contains no JSON Lines records")
     lines_command.add_argument("--gzip", action="store_true",
                                help="Read gzip-compressed binary input")
     lines_command.add_argument("--max-line-bytes", type=parse_line_limit, metavar="N",
@@ -258,6 +260,8 @@ def main(argv=None):
             else:
                 with Path(args.file).open("rb") as source:
                     count = validate(source, max_line_bytes=args.max_line_bytes)
+            if args.require_records and count == 0:
+                raise ValueError("Expected at least one JSON Lines record")
             if args.count:
                 print(count)
                 sys.stdout.flush()
