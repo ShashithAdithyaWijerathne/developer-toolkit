@@ -74,6 +74,27 @@ class OutputFailureTests(unittest.TestCase):
                 self.assertFalse(output.buffer.closed)
                 self.assertEqual(output.flush_calls, 0 if failure is ImmediateFailure else 1)
 
+    def test_short_writes_fail_without_retrying_or_closing_caller_stdout(self):
+        class ShortOutput(io.StringIO):
+            def write(self, text):
+                return super().write(text[:1])
+
+        for args, data in (
+            (['json', '--compact'], b'{"ok":true}'),
+            (['jsonl', '--count'], b'{}\n'),
+            (['sha256', '-'], b'abc'),
+        ):
+            with self.subTest(args=args):
+                source = io.BytesIO(data)
+                stdin = type('Input', (), {'buffer': source})()
+                output, errors = ShortOutput(), io.StringIO()
+                with patch('sys.stdin', stdin), contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                    self.assertEqual(toolkit.main(args), 1)
+                self.assertIn('Incomplete write to stdout', errors.getvalue())
+                self.assertEqual(len(output.getvalue()), 1)
+                self.assertFalse(output.closed)
+                self.assertFalse(source.closed)
+
     def test_silent_check_does_not_touch_or_flush_stdout(self):
         output, errors = DeferredFailure(), io.StringIO()
         with patch('sys.stdin', io.StringIO('{"x":1}')):

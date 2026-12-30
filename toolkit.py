@@ -201,6 +201,13 @@ def read_json_stdin():
     return text.removeprefix("\ufeff")
 
 
+def write_stdout(text):
+    """Report incomplete writes and delayed flush failures."""
+    if sys.stdout.write(text) != len(text):
+        raise OSError("Incomplete write to stdout")
+    sys.stdout.flush()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -244,8 +251,7 @@ def main(argv=None):
             else:
                 output = format_json(text, sort_keys=args.sort_keys,
                                      ensure_ascii=args.ascii_output, compact=args.compact)
-                sys.stdout.write(output)
-                sys.stdout.flush()
+                write_stdout(output)
         elif args.command == "jsonl":
             validate = validate_gzip_json_lines if args.gzip else validate_json_lines
             if args.file == "-":
@@ -263,8 +269,7 @@ def main(argv=None):
             if args.require_records and count == 0:
                 raise ValueError("Expected at least one JSON Lines record")
             if args.count:
-                print(count)
-                sys.stdout.flush()
+                write_stdout(f"{count}\n")
         else:
             if args.file == "-":
                 source = getattr(sys.stdin, "buffer", None)
@@ -276,8 +281,7 @@ def main(argv=None):
             if args.expect is not None and digest != args.expect:
                 raise ValueError("SHA-256 mismatch: expected " + args.expect
                                  + ", got " + digest)
-            print(digest)
-            sys.stdout.flush()
+            write_stdout(digest + "\n")
     except (OSError, UnicodeError, ValueError, RecursionError) as error:
         message = "error: " + str(error)
         try:
