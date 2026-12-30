@@ -205,7 +205,7 @@ The file-or-dash argument remains required. Use `./-` to hash a file literally n
 - `1`: a checksum mismatch, invalid input or a file/read/write error handled by the utility.
 - `2`: invalid command-line arguments.
 
-JSON formatting, JSON Lines count and checksum output are flushed before success is returned. A write/flush failure, such as a closed pipe or full destination, reports an error on stderr and exits with `1`. Some output may already have reached the destination when it fails; a failed operation does not guarantee an empty or complete output file.
+JSON formatting, JSON Lines count and checksum output are flushed before success is returned. A write/flush failure, such as a closed pipe or full destination, reports an error on stderr and exits with `1`. A stdout stream that reports writing fewer characters than requested also causes exit `1`. Some output may already have reached the destination when it fails; a failed operation does not guarantee an empty or complete output file.
 
 The standalone command closes stdout while exiting after an operation failure to avoid retrying a failed buffer during interpreter shutdown. Python callers of `main` retain ownership of their streams: output is flushed, but streams are not closed. Silent `json --check` neither writes nor flushes stdout.
 
