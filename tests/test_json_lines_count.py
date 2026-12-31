@@ -62,6 +62,55 @@ class JsonLinesCountTests(unittest.TestCase):
                                               if not payload else b'JSON Lines line 2')
                                 self.assertIn(diagnostic, result.stderr)
 
+    def test_expected_count_matches_or_rejects_complete_exports(self):
+        for payload, actual in ((b'', 0), (b'{}\r\n42', 2)):
+            for compressed in (False, True):
+                data = gzip.compress(payload) if compressed else payload
+                options = ['--gzip'] if compressed else []
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / 'export.jsonl'
+                    path.write_bytes(data)
+                    for source in ('-', str(path)):
+                        for expected in {0, actual, actual + 1}:
+                            with self.subTest(actual=actual, expected=expected,
+                                              gzip=compressed, source=source):
+                                result = self.run_cli(data, source, *options,
+                                                      '--expect-records', str(expected))
+                                if expected == actual:
+                                    self.assertEqual(result.returncode, 0, result.stderr)
+                                    self.assertEqual(result.stdout.splitlines(),
+                                                     [str(actual).encode('ascii')])
+                                    self.assertEqual(result.stderr, b'')
+                                else:
+                                    self.assertEqual(result.returncode, 1, result.stderr)
+                                    self.assertEqual(result.stdout, b'')
+                                    self.assertIn(
+                                        f'Expected {expected} JSON Lines records, got {actual}'.encode('ascii'),
+                                        result.stderr,
+                                    )
+
+    def test_expected_count_preserves_validation_errors_and_silent_success(self):
+        result = self.run_cli(b'{}\nNaN', '--expect-records', '0')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(b'JSON Lines line 2', result.stderr)
+        self.assertEqual(result.stdout, b'')
+        result = self.run_cli(gzip.compress(b'{}\n')[:-1], '--gzip',
+                              '--expect-records', '0')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(b'Invalid gzip input', result.stderr)
+        self.assertEqual(result.stdout, b'')
+        with patch('sys.stdin', io.StringIO('{}\n')), contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(toolkit.main(['jsonl', '--expect-records', '1']), 0)
+        self.assertEqual(output.getvalue(), '')
+
+    def test_invalid_expected_counts_are_argument_errors(self):
+        for invalid in ('-1', '1.5', 'abc', '1_000'):
+            with self.subTest(invalid=invalid):
+                result = self.run_cli(None, 'missing.jsonl', '--expect-records', invalid)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b'')
+                self.assertIn(b'expected a nonnegative integer', result.stderr)
+
     def test_invalid_records_limits_and_gzip_trailers_never_print_partial_counts(self):
         cases = [(b'{}\nNaN\n', []), (b'{}\n\n', []),
                  (b'{}\n{"x":1,"x":2}', []), (b'{}\n"\xff"', []),

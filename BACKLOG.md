@@ -6,6 +6,14 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: verify JSON Lines export counts
+
+A syntactically valid prefix of an export passes plain validation and `--require-records`.
+Use `--expect-records N` with an upstream count to catch missing or extra records in
+one pass. Reviewed plain and gzip counting, argument errors and output timing.
+Tests cover matching and mismatching counts, empty exports and validation errors.
+Count verification does not check record contents against an upstream manifest.
+
 ## Delivered: blocking embedded text JSON input
 
 [#53](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/53) reproduces acceptance of a valid text prefix from a known nonblocking descriptor. Apply the shared input guard before text reads. Tests cover formatting/check modes, no consumption, stream ownership and blocking text BOM support. Reviewed both JSON stdin paths. Streams without queryable descriptors still rely on their read contract.
