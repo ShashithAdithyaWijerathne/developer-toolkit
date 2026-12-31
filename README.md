@@ -125,6 +125,23 @@ applies to gzip input that decompresses to zero records. Omitting
 `--require-records` preserves the default acceptance of empty input. The
 command still validates every record and checks gzip trailers before success.
 
+### Check an export against its expected record count
+
+Use `--expect-records N` when the producer provides an expected count. This
+catches missing or extra records even if every received record is valid JSON.
+
+```sh
+python -c "print('{}'); print('42')" | python toolkit.py jsonl --expect-records 2
+python toolkit.py jsonl export.jsonl.gz --gzip --expect-records 500 --count
+```
+
+A match is silent unless you also pass `--count`. A mismatch exits `1`, reports
+the expected and actual counts on stderr, and writes nothing to stdout.
+`N` must be a nonnegative decimal integer. Use `0` to expect an empty export.
+The comparison runs after full validation, including gzip trailer checks,
+and requires no second pass over the input. Matching counts alone cannot
+detect substitutions or reordering.
+
 ### Validate gzip-compressed JSON Lines
 
 Use `--gzip` to validate compressed logs without an intermediate decompressed file or an external decompressor:

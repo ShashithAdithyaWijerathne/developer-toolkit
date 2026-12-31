@@ -64,6 +64,16 @@ def parse_line_limit(value):
     return limit
 
 
+def parse_record_count(value):
+    try:
+        if re.fullmatch(r"[0-9]+", value):
+            return int(value)
+    except ValueError:
+        # Python may limit the number of digits accepted by int().
+        pass
+    raise argparse.ArgumentTypeError("expected a nonnegative integer")
+
+
 def require_blocking_input(source, *, description):
     """Reject known nonblocking descriptors before accepting partial input."""
     probe = getattr(os, "get_blocking", None)
@@ -228,6 +238,8 @@ def main(argv=None):
                                help="Print the record count after successful validation")
     lines_command.add_argument("--require-records", action="store_true",
                                help="Fail when the input contains no JSON Lines records")
+    lines_command.add_argument("--expect-records", type=parse_record_count, metavar="N",
+                               help="Fail unless exactly N JSON Lines records validate")
     lines_command.add_argument("--gzip", action="store_true",
                                help="Read gzip-compressed binary input")
     lines_command.add_argument("--max-line-bytes", type=parse_line_limit, metavar="N",
@@ -268,6 +280,8 @@ def main(argv=None):
                     count = validate(source, max_line_bytes=args.max_line_bytes)
             if args.require_records and count == 0:
                 raise ValueError("Expected at least one JSON Lines record")
+            if args.expect_records is not None and count != args.expect_records:
+                raise ValueError(f"Expected {args.expect_records} JSON Lines records, got {count}")
             if args.count:
                 write_stdout(f"{count}\n")
         else:
