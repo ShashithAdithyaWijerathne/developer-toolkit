@@ -6,6 +6,12 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: validate object-only JSON Lines imports
+
+A record such as `null` is valid JSON Lines but cannot serve as an object row.
+The opt-in `--objects-only` check rejects the first non-object and reports its
+line number. Reviewed plain and gzip paths, count output and line limits.
+
 ## Delivered: verify JSON Lines export counts
 
 A syntactically valid prefix of an export passes plain validation and `--require-records`.
