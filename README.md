@@ -125,6 +125,22 @@ applies to gzip input that decompresses to zero records. Omitting
 `--require-records` preserves the default acceptance of empty input. The
 command still validates every record and checks gzip trailers before success.
 
+### Require object records for imports
+
+Use `--objects-only` when the consumer expects a JSON object on each line.
+
+```sh
+python -c "print('{}'); print('{}')" | python toolkit.py jsonl --objects-only --count
+```
+
+The pipeline prints `2`. A top-level array or scalar exits with code 1, reports
+the physical line number on stderr, and leaves stdout empty. Object fields may
+contain any valid JSON value. This option checks the top-level type without
+validating field names or types. It works with plain and gzip inputs and with
+the count, expected-count and line-size options. Empty input still validates
+unless you also provide a nonempty requirement. Python callers can pass
+`objects_only=True` to either JSON Lines validator.
+
 ### Check an export against its expected record count
 
 Use `--expect-records N` when the producer provides an expected count. This

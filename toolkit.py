@@ -98,7 +98,7 @@ def require_blocking_json_lines(source):
     require_blocking_input(source, description="JSON Lines")
 
 
-def validate_json_lines(source, *, max_line_bytes=None):
+def validate_json_lines(source, *, max_line_bytes=None, objects_only=False):
     """Validate an iterable of UTF-8 byte/text lines; return its record count."""
     check_line_limit(max_line_bytes)
     require_blocking_json_lines(source)
@@ -121,7 +121,10 @@ def validate_json_lines(source, *, max_line_bytes=None):
             text = line.decode("utf-8") if isinstance(line, bytes) else line
             if not text.strip():
                 raise ValueError("Blank lines are not valid JSON values")
-            parse_json(text)
+            record = parse_json(text)
+            if objects_only and not isinstance(record, dict):
+                raise ValueError("Expected a JSON object")
+            del record
         except (ValueError, RecursionError) as error:
             raise ValueError(f"JSON Lines line {count}: {error}") from error
     return count
@@ -158,12 +161,13 @@ class _BlockingGzipSource:
         return getattr(self.source, name)
 
 
-def validate_gzip_json_lines(source, *, max_line_bytes=None):
+def validate_gzip_json_lines(source, *, max_line_bytes=None, objects_only=False):
     """Validate gzip-compressed JSON Lines without closing the binary source."""
     require_blocking_json_lines(source)
     try:
         with gzip.GzipFile(fileobj=_BlockingGzipSource(source), mode="rb") as decoded:
-            return validate_json_lines(decoded, max_line_bytes=max_line_bytes)
+            return validate_json_lines(decoded, max_line_bytes=max_line_bytes,
+                                       objects_only=objects_only)
     except (EOFError, zlib.error) as error:
         raise ValueError("Invalid gzip input: " + str(error)) from error
 
@@ -240,6 +244,8 @@ def main(argv=None):
                                help="Fail when the input contains no JSON Lines records")
     lines_command.add_argument("--expect-records", type=parse_record_count, metavar="N",
                                help="Fail unless exactly N JSON Lines records validate")
+    lines_command.add_argument("--objects-only", action="store_true",
+                               help="Require a JSON object on each line")
     lines_command.add_argument("--gzip", action="store_true",
                                help="Read gzip-compressed binary input")
     lines_command.add_argument("--max-line-bytes", type=parse_line_limit, metavar="N",
@@ -274,10 +280,12 @@ def main(argv=None):
                     if args.max_line_bytes is not None:
                         raise ValueError("JSON Lines byte limits require a binary input stream")
                     source = sys.stdin
-                count = validate(source, max_line_bytes=args.max_line_bytes)
+                count = validate(source, max_line_bytes=args.max_line_bytes,
+                                 objects_only=args.objects_only)
             else:
                 with Path(args.file).open("rb") as source:
-                    count = validate(source, max_line_bytes=args.max_line_bytes)
+                    count = validate(source, max_line_bytes=args.max_line_bytes,
+                                     objects_only=args.objects_only)
             if args.require_records and count == 0:
                 raise ValueError("Expected at least one JSON Lines record")
             if args.expect_records is not None and count != args.expect_records:
