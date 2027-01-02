@@ -6,6 +6,13 @@ Keep this list ordered by concrete user value. Recheck current code and existing
 
 No additional task has been independently verified and prioritized yet. Inspect current code, user reports and existing issues before adding the next focused task; do not add speculative work to fill a quota.
 
+## Delivered: reject conflicting record-count flags
+
+Reject `--require-records --expect-records 0` before input access in plain and
+gzip modes. The flags impose incompatible constraints, and waiting for EOF
+can delay diagnosis in pipelines. Positive expected counts still work with
+`--require-records`.
+
 ## Delivered: validate object-only JSON Lines imports
 
 A record such as `null` is valid JSON Lines but cannot serve as an object row.
@@ -103,4 +110,3 @@ Count verification does not check record contents against an upstream manifest.
 ## Delivered: streaming checksum input
 
 [#13](https://github.com/ShashithAdithyaWijerathne/developer-toolkit/issues/13): explicit `sha256 -` with bounded binary reads, existing verification semantics, no stdin ownership transfer, regression tests and pipeline examples.
-

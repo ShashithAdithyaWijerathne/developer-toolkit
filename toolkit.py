@@ -255,6 +255,8 @@ def main(argv=None):
     hash_command.add_argument("--expect", type=parse_sha256_digest, metavar="DIGEST",
                               help="Fail unless the input matches this SHA-256 digest")
     args = parser.parse_args(argv)
+    if args.command == "jsonl" and args.require_records and args.expect_records == 0:
+        lines_command.error("--expect-records 0 cannot be combined with --require-records")
 
     try:
         if args.command == "json":
@@ -325,4 +327,3 @@ if __name__ == "__main__":
         except (OSError, UnicodeError):
             pass
     raise SystemExit(exit_code)
-
