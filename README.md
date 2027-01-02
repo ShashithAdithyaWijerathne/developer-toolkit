@@ -154,6 +154,7 @@ python toolkit.py jsonl export.jsonl.gz --gzip --expect-records 500 --count
 A match is silent unless you also pass `--count`. A mismatch exits `1`, reports
 the expected and actual counts on stderr, and writes nothing to stdout.
 `N` must be a nonnegative decimal integer. Use `0` to expect an empty export.
+Combining `--expect-records 0` with `--require-records` exits `2` before opening a file or reading stdin.
 The comparison runs after full validation, including gzip trailer checks,
 and requires no second pass over the input. Matching counts alone cannot
 detect substitutions or reordering.
@@ -295,4 +296,3 @@ Checks run on pull requests to `main`, pushes to `main`, and manual dispatch. Jo
 See [CONTRIBUTING.md](CONTRIBUTING.md) for reproduction steps, validation expectations and co-author attribution.
 
 See [BACKLOG.md](BACKLOG.md) for the small prioritized development backlog and acceptance criteria.
-

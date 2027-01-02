@@ -103,6 +103,22 @@ class JsonLinesCountTests(unittest.TestCase):
             self.assertEqual(toolkit.main(['jsonl', '--expect-records', '1']), 0)
         self.assertEqual(output.getvalue(), '')
 
+    def test_contradictory_record_counts_fail_before_input_access(self):
+        for source in ("-", "export.jsonl"):
+            for gzip_args in ([], ["--gzip"]):
+                with self.subTest(source=source, gzip=gzip_args):
+                    with patch("toolkit.Path.open", side_effect=AssertionError("opened input")), \
+                         patch("toolkit.sys.stdin", object()), \
+                         contextlib.redirect_stdout(io.StringIO()) as stdout, \
+                         contextlib.redirect_stderr(io.StringIO()) as stderr:
+                        with self.assertRaises(SystemExit) as error:
+                            toolkit.main(["jsonl", source, *gzip_args, "--count",
+                                          "--require-records", "--expect-records", "0"])
+                    self.assertEqual(error.exception.code, 2)
+                    self.assertEqual(stdout.getvalue(), "")
+                    self.assertIn("--expect-records 0 cannot be combined with --require-records",
+                                  stderr.getvalue())
+
     def test_invalid_expected_counts_are_argument_errors(self):
         for invalid in ('-1', '1.5', 'abc', '1_000'):
             with self.subTest(invalid=invalid):
